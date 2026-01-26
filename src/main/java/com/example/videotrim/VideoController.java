@@ -9,10 +9,19 @@ import javafx.scene.media.MediaPlayer;
 import javafx.scene.media.MediaView;
 import javafx.scene.control.Slider;
 import java.io.File;
+import javafx.beans.binding.Bindings;
+import javafx.beans.binding.DoubleBinding;
+import javafx.application.Platform;
+import javafx.util.Duration;
+
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 public class VideoController {
     // Mantém referência para evitar coleta de lixo do MediaPlayer
     private MediaPlayer mediaPlayer;
+
+    private static final Logger LOGGER = Logger.getLogger(VideoController.class.getName());
 
     // Referência ao MediaView definido no FXML — necessário para mostrar o vídeo
     @FXML
@@ -20,27 +29,46 @@ public class VideoController {
 
     public void play(){
         //Plays videos if not loaded yet
-        if(mediaPlayer == null){
+        if(mediaPlayer == null){;
             playVideo();
-        //Plays if the video is paused
-        } else if(mediaPlayer.getOnPaused() == null){
+        }
+
+        //Pauses the video
+        else if(mediaPlayer.getOnPaused() == null){
             mediaPlayer.play();
         }
+
     }
 
     public void pause(){
         if (mediaPlayer != null) {
             mediaPlayer.pause();
-            System.out.println(mediaPlayer.getTotalDuration());
         }
     }
 
     @FXML
     private ProgressBar progressBar;
     public void setProgressBar(){
-        if(mediaPlayer != null){
-            //progressBar.progressProperty().bind(mediaPlayer.totalDurationProperty());
+        // Proteções contra NPE e unbind anterior
+        if (progressBar == null) return;
+        if (mediaPlayer == null) {
+            progressBar.setProgress(0);
+            return;
         }
+        if (progressBar.progressProperty().isBound()) {
+            progressBar.progressProperty().unbind();
+        }
+
+
+        DoubleBinding progressBinding = Bindings.createDoubleBinding(() -> {
+            Duration total = mediaPlayer.getTotalDuration();
+            javafx.util.Duration current = mediaPlayer.getCurrentTime();
+            if (total == null || total.isUnknown() || total.toMillis() <= 0) return 0.0;
+            if (current == null || current.isUnknown()) return 0.0;
+            return current.toMillis() / total.toMillis();
+        }, mediaPlayer.currentTimeProperty(), mediaPlayer.totalDurationProperty());
+
+        progressBar.progressProperty().bind(progressBinding);
     }
 
     @FXML
@@ -51,7 +79,7 @@ public class VideoController {
 
     public void playVideo(){
         // Use um caminho de arquivo convertido para URI; Media espera um URI (file:/...)
-        String path = "C:\\Users\\Six\\Desktop\\Menes\\abecedariop.mp4";
+        String path = "C:\\Users\\Six\\Desktop\\Menes\\fag fag fag fag.mp4";
         File file = new File(path);
         if(!file.exists()){
             System.out.println("Arquivo de vídeo não encontrado: " + path);
@@ -83,26 +111,25 @@ public class VideoController {
 
             // Listeners para diagnosticar problemas
             media.setOnError(() -> {
-                System.out.println("Erro no Media: " + media.getError());
-                if(media.getError() != null) media.getError().printStackTrace();
+                LOGGER.log(Level.SEVERE, "Erro no Media", media.getError());
             });
             mediaPlayer.setOnError(() -> {
-                System.out.println("Erro no MediaPlayer: " + mediaPlayer.getError());
-                if(mediaPlayer.getError() != null) mediaPlayer.getError().printStackTrace();
+                LOGGER.log(Level.SEVERE, "Erro no MediaPlayer", mediaPlayer.getError());
             });
             mediaPlayer.setOnReady(() -> {
                 System.out.println("MediaPlayer pronto — duração: " + media.getDuration());
                 System.out.println("Video width=" + media.getWidth() + ", height=" + media.getHeight());
                 System.out.println("Metadados: " + media.getMetadata());
+
+                // Quando o media estiver pronto, configure progress bar
+                Platform.runLater(this::setProgressBar);
             });
             mediaPlayer.setAutoPlay(true);
-            setProgressBar();
+
         } catch (MediaException me){
-            System.out.println("Falha ao criar Media: " + me.getMessage());
-            me.printStackTrace();
+            LOGGER.log(Level.SEVERE, "Falha ao criar Media", me);
         } catch (Exception e){
-            System.out.println("Erro inesperado ao carregar o vídeo: " + e.getMessage());
-            e.printStackTrace();
+            LOGGER.log(Level.SEVERE, "Erro inesperado ao carregar o vídeo", e);
         }
     }
 }
