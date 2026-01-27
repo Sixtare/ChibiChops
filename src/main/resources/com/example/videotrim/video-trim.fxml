@@ -20,7 +20,7 @@
       </BorderPane>
       <ProgressBar id="progressBar" fx:id="progressBar" layoutX="131.0" layoutY="653.0" prefHeight="34.0" prefWidth="1018.0" progress="0.0" />
       <Button layoutX="80.0" layoutY="653.0" mnemonicParsing="false" onAction="#play" prefHeight="34.0" prefWidth="51.0" text="Play" />
-      <Button layoutX="4.0" mnemonicParsing="false" prefHeight="34.0" prefWidth="51.0" text="Open" />
+      <Button layoutX="4.0" mnemonicParsing="false" onAction="#fileSelect" prefHeight="34.0" prefWidth="51.0" text="Open" />
       <ImageView fitHeight="91.0" fitWidth="88.0" layoutX="596.0" layoutY="14.0" pickOnBounds="true" preserveRatio="true">
          <image>
             <Image url="@../../../img/smug.png" />

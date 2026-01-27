@@ -1,17 +1,19 @@
 package com.example.videotrim;
 
 import javafx.fxml.FXML;
-
+import java.io.File;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.media.Media;
 import javafx.scene.media.MediaException;
 import javafx.scene.media.MediaPlayer;
 import javafx.scene.media.MediaView;
 import javafx.scene.control.Slider;
-import java.io.File;
 import javafx.beans.binding.Bindings;
 import javafx.beans.binding.DoubleBinding;
 import javafx.application.Platform;
+import javafx.stage.FileChooser;
+import javafx.stage.FileChooser.ExtensionFilter;
+import javafx.stage.Window;
 import javafx.util.Duration;
 
 import java.util.logging.Level;
@@ -22,33 +24,62 @@ public class VideoController {
     private MediaPlayer mediaPlayer;
 
     private static final Logger LOGGER = Logger.getLogger(VideoController.class.getName());
+    private boolean videoHasEnded = false;
 
     // Referência ao MediaView definido no FXML — necessário para mostrar o vídeo
     @FXML
     private MediaView mediaView;
 
     public void play(){
-        //Plays videos if not loaded yet
+        //Returns if no video playing to avoid errors
         if(mediaPlayer == null){;
-            playVideo();
+            return;
         }
-
-        //Pauses the video
-        else if(mediaPlayer.getOnPaused() == null){
+        //Unpauses the video
+        else if (mediaPlayer.getStatus() == MediaPlayer.Status.PAUSED) {
             mediaPlayer.play();
         }
+        //Replays if video ended
+        else if (videoHasEnded) {
+            mediaPlayer.seek(Duration.ZERO);
+            videoHasEnded = false;
+        }
+
+        mediaPlayer.onEndOfMediaProperty().set(()->{
+            videoHasEnded = true;
+            System.out.println("Video ended");
+        });
 
     }
 
     public void pause(){
-        if (mediaPlayer != null) {
-            mediaPlayer.pause();
+        if (mediaPlayer.getStatus() != MediaPlayer.Status.PLAYING) {
+            return;
         }
+        mediaPlayer.pause();
+        System.out.println(mediaPlayer.getStatus());
+    }
+
+    public void fileSelect(){
+        FileChooser fileChooser = new FileChooser();
+        fileChooser.setTitle("Select Video File");
+        fileChooser.getExtensionFilters().add(new ExtensionFilter("Video Files", "*.mp4"));
+
+        File selectedFile = fileChooser.showOpenDialog(Window.getWindows().getFirst());
+        if (selectedFile != null) {
+            System.out.println("Selected file: " + selectedFile.getAbsolutePath());
+            String filePath = selectedFile.getPath();
+            playVideo(filePath);
+
+        } else {
+            System.out.println("File selection cancelled.");
+        }
+
     }
 
     @FXML
     private ProgressBar progressBar;
-    public void setProgressBar(){
+    private void setProgressBar(){
         // Proteções contra NPE e unbind anterior
         if (progressBar == null) return;
         if (mediaPlayer == null) {
@@ -58,7 +89,6 @@ public class VideoController {
         if (progressBar.progressProperty().isBound()) {
             progressBar.progressProperty().unbind();
         }
-
 
         DoubleBinding progressBinding = Bindings.createDoubleBinding(() -> {
             Duration total = mediaPlayer.getTotalDuration();
@@ -77,9 +107,8 @@ public class VideoController {
         mediaPlayer.setVolume((volume.getValue() / 100));
     }
 
-    public void playVideo(){
+    public void playVideo(String path){
         // Use um caminho de arquivo convertido para URI; Media espera um URI (file:/...)
-        String path = "C:\\Users\\Six\\Desktop\\Menes\\fag fag fag fag.mp4";
         File file = new File(path);
         if(!file.exists()){
             System.out.println("Arquivo de vídeo não encontrado: " + path);
