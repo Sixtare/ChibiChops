@@ -45,11 +45,6 @@ public class VideoController {
             videoHasEnded = false;
         }
 
-        mediaPlayer.onEndOfMediaProperty().set(()->{
-            videoHasEnded = true;
-            System.out.println("Video ended");
-        });
-
     }
 
     public void pause(){
@@ -64,8 +59,11 @@ public class VideoController {
         FileChooser fileChooser = new FileChooser();
         fileChooser.setTitle("Select Video File");
         fileChooser.getExtensionFilters().add(new ExtensionFilter("Video Files", "*.mp4"));
+        fileChooser.setInitialDirectory(new File("C:\\Users\\Six\\Desktop"));
 
         File selectedFile = fileChooser.showOpenDialog(Window.getWindows().getFirst());
+
+        //Play selected video
         if (selectedFile != null) {
             System.out.println("Selected file: " + selectedFile.getAbsolutePath());
             String filePath = selectedFile.getPath();
@@ -102,6 +100,13 @@ public class VideoController {
     }
 
     @FXML
+    private Slider progressSlider;
+    public void setProgressSlider(){
+        float selectedTime = (float) mediaPlayer.getTotalDuration().toMillis() * ((float)progressSlider.getValue() / 100);
+        mediaPlayer.seek(new Duration(selectedTime));
+    }
+
+    @FXML
     private Slider volume;
     public void setVolume(){
         mediaPlayer.setVolume((volume.getValue() / 100));
@@ -124,6 +129,13 @@ public class VideoController {
             mediaPlayer = new MediaPlayer(media);
             mediaPlayer.setVolume(0.2);
             volume.setValue(20);
+
+            // Seta a flag de fim de vídeo pra possibilitar replay
+            mediaPlayer.onEndOfMediaProperty().set(()->{
+                videoHasEnded = true;
+                System.out.println("Video ended");
+            });
+
             // Liga o MediaPlayer ao MediaView para renderizar o vídeo
             if(mediaView != null){
                 System.out.println("mediaView encontrado. fitWidth=" + mediaView.getFitWidth() + ", fitHeight=" + mediaView.getFitHeight());
