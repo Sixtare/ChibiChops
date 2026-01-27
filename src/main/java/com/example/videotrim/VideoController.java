@@ -2,6 +2,7 @@ package com.example.videotrim;
 
 import javafx.fxml.FXML;
 import java.io.File;
+import javafx.scene.control.Button;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.media.Media;
 import javafx.scene.media.MediaException;
@@ -15,7 +16,6 @@ import javafx.stage.FileChooser;
 import javafx.stage.FileChooser.ExtensionFilter;
 import javafx.stage.Window;
 import javafx.util.Duration;
-
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -26,33 +26,52 @@ public class VideoController {
     private static final Logger LOGGER = Logger.getLogger(VideoController.class.getName());
     private boolean videoHasEnded = false;
 
-    // Referência ao MediaView definido no FXML — necessário para mostrar o vídeo
     @FXML
     private MediaView mediaView;
 
+    @FXML
+    private Button playButton;
+
     public void play(){
+
+
+
         //Returns if no video playing to avoid errors
         if(mediaPlayer == null){;
             return;
-        }
-        //Unpauses the video
-        else if (mediaPlayer.getStatus() == MediaPlayer.Status.PAUSED) {
-            mediaPlayer.play();
         }
         //Replays if video ended
         else if (videoHasEnded) {
             mediaPlayer.seek(Duration.ZERO);
             videoHasEnded = false;
         }
+        //Unpauses the video
+        else if (mediaPlayer.getStatus() == MediaPlayer.Status.PAUSED) {
+            mediaPlayer.play();
+        }
+        //Pauses the video
+        else if(mediaPlayer.getStatus() == MediaPlayer.Status.PLAYING){
+            mediaPlayer.pause();
+        }
 
     }
 
-    public void pause(){
-        if (mediaPlayer.getStatus() != MediaPlayer.Status.PLAYING) {
-            return;
+    private void playButtonIconHandler(){
+        mediaPlayer.statusProperty().addListener((observableValue, oldValue, newValue) -> {
+
+            System.out.printf(mediaPlayer.getStatus().toString());
+
+            switch (mediaPlayer.getStatus()){
+                case PLAYING:
+                    playButton.setText("⏸");
+                    break;
+                case PAUSED:
+                    playButton.setText("▶");
+                    break;
         }
-        mediaPlayer.pause();
-        System.out.println(mediaPlayer.getStatus());
+
+    });
+
     }
 
     public void fileSelect(){
@@ -166,6 +185,9 @@ public class VideoController {
                 Platform.runLater(this::setProgressBar);
             });
             mediaPlayer.setAutoPlay(true);
+
+            // Configura o botão de play/pause
+            playButtonIconHandler();
 
         } catch (MediaException me){
             LOGGER.log(Level.SEVERE, "Falha ao criar Media", me);
