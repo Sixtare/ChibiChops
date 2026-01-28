@@ -4,6 +4,7 @@ import javafx.fxml.FXML;
 import java.io.File;
 import javafx.scene.control.Button;
 import javafx.scene.control.ProgressBar;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.media.Media;
 import javafx.scene.media.MediaException;
 import javafx.scene.media.MediaPlayer;
@@ -24,7 +25,7 @@ public class VideoController {
     private MediaPlayer mediaPlayer;
 
     private static final Logger LOGGER = Logger.getLogger(VideoController.class.getName());
-    private boolean videoHasEnded = false;
+    private boolean videoHasEnded;
 
     @FXML
     private MediaView mediaView;
@@ -33,9 +34,6 @@ public class VideoController {
     private Button playButton;
 
     public void play(){
-
-
-
         //Returns if no video playing to avoid errors
         if(mediaPlayer == null){;
             return;
@@ -68,6 +66,10 @@ public class VideoController {
                 case PAUSED:
                     playButton.setText("▶");
                     break;
+                default:
+                    playButton.setText("▶");
+                    break;
+
         }
 
     });
@@ -118,16 +120,23 @@ public class VideoController {
         progressBar.progressProperty().bind(progressBinding);
     }
 
-    @FXML
-    private Slider progressSlider;
-    public void setProgressSlider(){
-        float selectedTime = (float) mediaPlayer.getTotalDuration().toMillis() * ((float)progressSlider.getValue() / 100);
-        mediaPlayer.seek(new Duration(selectedTime));
+    public void seekProgress(MouseEvent e){
+        if (mediaPlayer == null) return;
+        if (progressBar == null) return;
+
+        double dx = e.getX();
+        double dwidth = progressBar.getWidth();
+        double progression = (dx / dwidth);
+        int milliseconds = (int) (progression * mediaPlayer.getTotalDuration().toMillis());
+        Duration duration = new Duration(milliseconds);
+        mediaPlayer.seek(duration);
     }
+
 
     @FXML
     private Slider volume;
     public void setVolume(){
+        if (mediaPlayer == null) return;
         mediaPlayer.setVolume((volume.getValue() / 100));
     }
 
@@ -148,6 +157,7 @@ public class VideoController {
             mediaPlayer = new MediaPlayer(media);
             mediaPlayer.setVolume(0.2);
             volume.setValue(20);
+            videoHasEnded = false;
 
             // Seta a flag de fim de vídeo pra possibilitar replay
             mediaPlayer.onEndOfMediaProperty().set(()->{
