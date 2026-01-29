@@ -21,7 +21,6 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 public class VideoController {
-    // Mantém referência para evitar coleta de lixo do MediaPlayer
     private MediaPlayer mediaPlayer;
 
     private static final Logger LOGGER = Logger.getLogger(VideoController.class.getName());
@@ -34,13 +33,11 @@ public class VideoController {
     private Button playButton;
 
     public void play(){
-        //Returns if no video playing to avoid errors
         if(mediaPlayer == null){;
             return;
         }
-        //Replays if video ended
         else if (videoHasEnded) {
-            mediaPlayer.seek(Duration.ZERO);
+            mediaPlayer.seek(new Duration(mediaPlayer.getStartTime().toMillis()));
             videoHasEnded = false;
         }
         //Unpauses the video
@@ -71,7 +68,6 @@ public class VideoController {
                     break;
 
         }
-
     });
 
     }
@@ -84,7 +80,6 @@ public class VideoController {
 
         File selectedFile = fileChooser.showOpenDialog(Window.getWindows().getFirst());
 
-        //Play selected video
         if (selectedFile != null) {
             System.out.println("Selected file: " + selectedFile.getAbsolutePath());
             String filePath = selectedFile.getPath();
@@ -105,19 +100,24 @@ public class VideoController {
             progressBar.setProgress(0);
             return;
         }
+
         if (progressBar.progressProperty().isBound()) {
             progressBar.progressProperty().unbind();
         }
 
         DoubleBinding progressBinding = Bindings.createDoubleBinding(() -> {
-            Duration total = mediaPlayer.getTotalDuration();
-            javafx.util.Duration current = mediaPlayer.getCurrentTime();
+            Duration total = mediaPlayer.getMedia().durationProperty().getValue();
+            Duration current = mediaPlayer.getCurrentTime();
+
             if (total == null || total.isUnknown() || total.toMillis() <= 0) return 0.0;
             if (current == null || current.isUnknown()) return 0.0;
+
             return current.toMillis() / total.toMillis();
         }, mediaPlayer.currentTimeProperty(), mediaPlayer.totalDurationProperty());
 
         progressBar.progressProperty().bind(progressBinding);
+
+
     }
 
     public void seekProgress(MouseEvent e){
@@ -127,9 +127,34 @@ public class VideoController {
         double dx = e.getX();
         double dwidth = progressBar.getWidth();
         double progression = (dx / dwidth);
-        int milliseconds = (int) (progression * mediaPlayer.getTotalDuration().toMillis());
+        int milliseconds = (int) (progression * mediaPlayer.getMedia().durationProperty().getValue().toMillis());
         Duration duration = new Duration(milliseconds);
         mediaPlayer.seek(duration);
+    }
+
+    @FXML private Slider startPoint;
+    @FXML private Slider endPoint;
+    public void setPoints(){
+        if (mediaPlayer == null) return;
+        startPoint.valueProperty().addListener(((observableValue, oldValue, newValue) ->{
+            float totalMillis = (float) mediaPlayer.getMedia().durationProperty().getValue().toMillis();
+            Duration startDuration = new Duration((totalMillis * (startPoint.getValue() / 100)));
+
+            mediaPlayer.setStartTime(startDuration);
+            mediaPlayer.seek(mediaPlayer.getStartTime());
+
+            System.out.println("Changed start time ");
+            System.out.println("Start time " + (float) mediaPlayer.getStartTime().toMillis());
+            System.out.println("Total duration " + mediaPlayer.getTotalDuration().toMillis());
+            System.out.println("Total true value " + mediaPlayer.getMedia().durationProperty().getValue());
+        }));
+        endPoint.valueProperty().addListener(((observableValue, oldValue, newValue) ->{
+            float totalMillis = (float) mediaPlayer.getMedia().durationProperty().getValue().toMillis();
+            Duration endDuration = new Duration((totalMillis * (endPoint.getValue() / 100)));
+
+            mediaPlayer.setStopTime(endDuration);
+        }));
+
     }
 
 
@@ -141,7 +166,6 @@ public class VideoController {
     }
 
     public void playVideo(String path){
-        // Use um caminho de arquivo convertido para URI; Media espera um URI (file:/...)
         File file = new File(path);
         if(!file.exists()){
             System.out.println("Arquivo de vídeo não encontrado: " + path);
@@ -153,22 +177,18 @@ public class VideoController {
 
         try{
             Media media = new Media(source);
-            // Cria o player e não deixa que seja coletado
             mediaPlayer = new MediaPlayer(media);
             mediaPlayer.setVolume(0.2);
             volume.setValue(20);
             videoHasEnded = false;
 
-            // Seta a flag de fim de vídeo pra possibilitar replay
             mediaPlayer.onEndOfMediaProperty().set(()->{
                 videoHasEnded = true;
                 System.out.println("Video ended");
             });
 
-            // Liga o MediaPlayer ao MediaView para renderizar o vídeo
             if(mediaView != null){
                 System.out.println("mediaView encontrado. fitWidth=" + mediaView.getFitWidth() + ", fitHeight=" + mediaView.getFitHeight());
-                // Forçar algumas propriedades que garantem exibição adequada
                 mediaView.setPreserveRatio(true);
                 mediaView.setSmooth(true);
                 mediaView.setVisible(true);
@@ -179,7 +199,6 @@ public class VideoController {
                 System.out.println("mediaView é nulo — verifique se o MediaView tem fx:id no FXML");
             }
 
-            // Listeners para diagnosticar problemas
             media.setOnError(() -> {
                 LOGGER.log(Level.SEVERE, "Erro no Media", media.getError());
             });
@@ -191,12 +210,10 @@ public class VideoController {
                 System.out.println("Video width=" + media.getWidth() + ", height=" + media.getHeight());
                 System.out.println("Metadados: " + media.getMetadata());
 
-                // Quando o media estiver pronto, configure progress bar
                 Platform.runLater(this::setProgressBar);
             });
             mediaPlayer.setAutoPlay(true);
 
-            // Configura o botão de play/pause
             playButtonIconHandler();
 
         } catch (MediaException me){
