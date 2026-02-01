@@ -17,25 +17,27 @@ import javafx.stage.FileChooser;
 import javafx.stage.FileChooser.ExtensionFilter;
 import javafx.stage.Window;
 import javafx.util.Duration;
+import org.bytedeco.ffmpeg.global.avcodec;
+import org.bytedeco.ffmpeg.global.avutil;
+import org.bytedeco.javacv.FFmpegFrameGrabber;
+import org.bytedeco.javacv.FFmpegFrameRecorder;
+import org.bytedeco.javacv.Frame;
+
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
 public class VideoController {
     private MediaPlayer mediaPlayer;
+    private String currentFilePath; // caminho do arquivo carregado para trim
 
     private static final Logger LOGGER = Logger.getLogger(VideoController.class.getName());
     private boolean videoHasEnded;
 
-    @FXML
-    private MediaView mediaView;
-
-    @FXML
-    private Button playButton;
+    @FXML private MediaView mediaView;
+    @FXML private Button playButton;
 
     public void play(){
-        if(mediaPlayer == null){;
-            return;
-        }
+        if (mediaPlayer == null) return;
         else if (videoHasEnded) {
             mediaPlayer.seek(new Duration(mediaPlayer.getStartTime().toMillis()));
             videoHasEnded = false;
@@ -83,12 +85,33 @@ public class VideoController {
         if (selectedFile != null) {
             System.out.println("Selected file: " + selectedFile.getAbsolutePath());
             String filePath = selectedFile.getPath();
+            resetControls(selectedFile);
             playVideo(filePath);
 
         } else {
             System.out.println("File selection cancelled.");
         }
 
+    }
+    @FXML private Slider userVideoBitrate;
+    private void resetControls(File filePath){
+        startPoint.setValue(startPoint.getMin());
+        endPoint.setValue(endPoint.getMax());
+        videoHasEnded = false;
+        if (mediaPlayer != null) mediaPlayer.dispose();
+
+        try (FFmpegFrameGrabber grabber = new FFmpegFrameGrabber(filePath)){
+            grabber.start();
+            double videoBitrate = grabber.getVideoBitrate() / 10000000f; // em Mbps
+            double scale = Math.pow(10, 2);
+            double roundedBitrate = Math.round(videoBitrate * scale) / scale;
+            System.out.println("Bitrate do video em Mbps: " + roundedBitrate);
+            userVideoBitrate.setMax(roundedBitrate);
+            grabber.stop();
+
+        } catch (Exception e){
+            LOGGER.log(Level.SEVERE, "Erro ao resetar controles", e);
+        }
     }
 
     @FXML
@@ -143,10 +166,22 @@ public class VideoController {
             mediaPlayer.setStartTime(startDuration);
             mediaPlayer.seek(mediaPlayer.getStartTime());
 
+            /*
+            int greyPercent = (int) startDuration.toMillis();
+            System.out.println(greyPercent);
+            javafx.scene.Node barNode = (progressBar != null) ? progressBar.lookup(".bar") : null;
+            if (barNode != null) {
+                barNode.setStyle("-fx-background-color: linear-gradient(to right, rgba(0,0,0,0) "+greyPercent+"%, rgba(0,0,0,0) "+greyPercent+"%, " +
+                        "rgba(41,128,185,0.99) 30%, rgba(41,128,185,0.99) 100%);");
+            }
+            */
+
+            /*
             System.out.println("Changed start time ");
             System.out.println("Start time " + (float) mediaPlayer.getStartTime().toMillis());
             System.out.println("Total duration " + mediaPlayer.getTotalDuration().toMillis());
             System.out.println("Total true value " + mediaPlayer.getMedia().durationProperty().getValue());
+            */
         }));
         endPoint.valueProperty().addListener(((observableValue, oldValue, newValue) ->{
             float totalMillis = (float) mediaPlayer.getMedia().durationProperty().getValue().toMillis();
@@ -157,9 +192,110 @@ public class VideoController {
 
     }
 
+    @FXML private Button trimButton;
+    public void trimVideo(){
+        if (currentFilePath == null || currentFilePath.isEmpty()){
+            LOGGER.warning("Nenhum vídeo carregado para trimar.");
+            return;
+        }
+        if (mediaPlayer == null) {
+            LOGGER.warning("MediaPlayer não inicializado.");
+            return;
+        }
 
-    @FXML
-    private Slider volume;
+        long startMs = (long) mediaPlayer.getStartTime().toMillis();
+        // Se stopTime não estiver definido, usa a duração total da mídia
+        Duration stopDuration = mediaPlayer.getStopTime();
+        long stopMs;
+        if (stopDuration == null || stopDuration.isUnknown() || stopDuration.toMillis() <= 0) {
+            if (mediaPlayer.getMedia() != null && mediaPlayer.getMedia().getDuration() != null) {
+                stopMs = (long) mediaPlayer.getMedia().getDuration().toMillis();
+            } else {
+                LOGGER.warning("Stop time desconhecido e duração da mídia indisponível.");
+                return;
+            }
+        } else {
+            stopMs = (long) stopDuration.toMillis();
+        }
+
+        if (stopMs <= startMs) {
+            LOGGER.warning("Stop time é menor ou igual ao start time. Nada a cortar.");
+            return;
+        }
+
+        File inFile = new File(currentFilePath);
+        if (!inFile.exists()){
+            LOGGER.warning("Arquivo de entrada não existe: " + currentFilePath);
+            return;
+        }
+
+        String parent = inFile.getParent();
+        String name = inFile.getName();
+        String baseName = name;
+        int dot = name.lastIndexOf('.');
+        if (dot > 0) baseName = name.substring(0, dot);
+        String outName = baseName + "-trimmed-" + startMs + "-" + stopMs + ".mp4";
+        String outPath = (parent != null ? parent + File.separator : "") + outName;
+
+        LOGGER.info("Iniciando trim: " + currentFilePath + " -> " + outPath + " (" + startMs + " ms -> " + stopMs + " ms)");
+
+        // Executa o processo de trimming em uma thread de fundo para não bloquear a UI
+        new Thread(() -> {
+            try (FFmpegFrameGrabber grabber = new FFmpegFrameGrabber(currentFilePath)) {
+                grabber.start();
+                grabber.setTimestamp(startMs * 1000);
+
+                int imageWidth = grabber.getImageWidth();
+                int imageHeight = grabber.getImageHeight();
+                double frameRate = grabber.getFrameRate() > 0 ? grabber.getFrameRate() : 30.0;
+                int audioChannels = grabber.getAudioChannels();
+                int sampleRate = grabber.getSampleRate();
+
+                int videoBitrateSlider = (int) (userVideoBitrate.getValue() * 1000000); // em bps
+                int videoBitrate = videoBitrateSlider > 0 ? videoBitrateSlider : grabber.getVideoBitrate();
+                System.out.println("Bitrate do vídeo de saída: "+ videoBitrate);
+
+                int audioBitrate = grabber.getAudioBitrate();
+
+                try (FFmpegFrameRecorder recorder = new FFmpegFrameRecorder(outPath, imageWidth, imageHeight, audioChannels)) {
+                    recorder.setFormat("mp4");
+                    recorder.setVideoCodec(avcodec.AV_CODEC_ID_H264);
+                    recorder.setPixelFormat(avutil.AV_PIX_FMT_YUV420P);
+                    recorder.setVideoBitrate(videoBitrate);
+                    //recorder.setVideoCodecName("libx264");
+
+                    if (audioChannels > 0) recorder.setAudioCodecName("aac");
+                    recorder.setFrameRate(frameRate);
+                    if (sampleRate > 0) recorder.setSampleRate(sampleRate);
+                    recorder.setAudioChannels(audioChannels);
+                    recorder.start();
+
+                    double durationSec = (stopMs - startMs) / 1000.0;
+                    double totalBitrateBps = videoBitrate + audioBitrate;
+                    double fileSize = (totalBitrateBps * durationSec) / 8.0 / (1024 * 1024); // em MB
+
+                    System.out.println("Tamanho aproximado do arquivo final: "+ fileSize);
+
+                    long endTs = stopMs * 1000; // micros
+                    Frame frame;
+                    while (true) {
+                        frame = grabber.grab();
+                        if (frame == null) break;
+                        long ts = grabber.getTimestamp();
+                        if (ts > endTs) break;
+                        recorder.record(frame);
+                    }
+
+                    LOGGER.info("Trim completo, arquivo gerado: " + outPath);
+                }
+            } catch (Exception ex) {
+                LOGGER.log(Level.SEVERE, "Falha ao cortar vídeo", ex);
+            }
+        }, "trim-thread").start();
+
+    }
+
+    @FXML private Slider volume;
     public void setVolume(){
         if (mediaPlayer == null) return;
         mediaPlayer.setVolume((volume.getValue() / 100));
@@ -181,6 +317,7 @@ public class VideoController {
             mediaPlayer.setVolume(0.2);
             volume.setValue(20);
             videoHasEnded = false;
+            currentFilePath = path; // define o caminho do arquivo atual
 
             mediaPlayer.onEndOfMediaProperty().set(()->{
                 videoHasEnded = true;

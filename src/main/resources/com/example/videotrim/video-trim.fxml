@@ -2,12 +2,13 @@
 
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
-<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ProgressBar?>
 <?import javafx.scene.control.Slider?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
 <?import javafx.scene.media.MediaView?>
 <?import javafx.scene.text.Font?>
 
@@ -33,15 +34,18 @@
                   <Insets top="8.0" />
                </HBox.margin>
             </Button>
-            <CheckBox mnemonicParsing="false" prefHeight="17.0" prefWidth="111.0" text="TrimMode">
+            <Button fx:id="trimButton" alignment="CENTER" mnemonicParsing="false" onAction="#trimVideo" prefHeight="34.0" prefWidth="51.0" text="✂">
+               <font>
+                  <Font size="15.0" />
+               </font>
                <HBox.margin>
-                  <Insets left="20.0" top="15.0" />
+                  <Insets top="8.0" />
                </HBox.margin>
-            </CheckBox>
-            <StackPane prefHeight="150.0" prefWidth="910.0">
+            </Button>
+            <StackPane prefHeight="50.0" prefWidth="1101.0">
                <children>
-                  <ProgressBar id="progressBar" fx:id="progressBar" onMouseClicked="#seekProgress" prefHeight="34.0" prefWidth="908.0" progress="0.0" />
-                  <Slider fx:id="startPoint" onDragDetected="#setPoints" stylesheets="@../../../styles/slider.css" StackPane.alignment="TOP_CENTER">
+                  <ProgressBar id="progressBar" fx:id="progressBar" onMouseClicked="#seekProgress" prefHeight="34.0" prefWidth="1193.0" progress="0.0" />
+                  <Slider fx:id="startPoint" onDragDetected="#setPoints" onMouseClicked="#setPoints" stylesheets="@../../../styles/slider.css" StackPane.alignment="TOP_CENTER">
                      <StackPane.margin>
                         <Insets />
                      </StackPane.margin>
@@ -56,4 +60,12 @@
          </BorderPane.margin>
       </HBox>
    </bottom>
+   <right>
+      <VBox prefHeight="200.0" prefWidth="100.0" BorderPane.alignment="CENTER">
+         <children>
+            <Label text="Video Bitrate:" />
+            <Slider fx:id="userVideoBitrate" showTickLabels="true" showTickMarks="true" />
+         </children>
+      </VBox>
+   </right>
 </BorderPane>
