@@ -4,7 +4,9 @@
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ProgressBar?>
+<?import javafx.scene.control.Separator?>
 <?import javafx.scene.control.Slider?>
+<?import javafx.scene.control.Spinner?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.StackPane?>
@@ -34,23 +36,15 @@
                   <Insets top="8.0" />
                </HBox.margin>
             </Button>
-            <Button fx:id="trimButton" alignment="CENTER" mnemonicParsing="false" onAction="#trimVideo" prefHeight="34.0" prefWidth="51.0" text="✂">
-               <font>
-                  <Font size="15.0" />
-               </font>
-               <HBox.margin>
-                  <Insets top="8.0" />
-               </HBox.margin>
-            </Button>
             <StackPane prefHeight="50.0" prefWidth="1101.0">
                <children>
                   <ProgressBar id="progressBar" fx:id="progressBar" onMouseClicked="#seekProgress" prefHeight="34.0" prefWidth="1193.0" progress="0.0" />
-                  <Slider fx:id="startPoint" onDragDetected="#setPoints" onMouseClicked="#setPoints" stylesheets="@../../../styles/slider.css" StackPane.alignment="TOP_CENTER">
+                  <Slider fx:id="startPoint" stylesheets="@../../../styles/slider.css" StackPane.alignment="TOP_CENTER">
                      <StackPane.margin>
                         <Insets />
                      </StackPane.margin>
                   </Slider>
-                  <Slider fx:id="endPoint" onDragDetected="#setPoints" stylesheets="@../../../styles/slider.css" value="100.0" StackPane.alignment="BOTTOM_CENTER" />
+                  <Slider fx:id="endPoint" stylesheets="@../../../styles/slider.css" value="100.0" StackPane.alignment="BOTTOM_CENTER" />
                </children>
             </StackPane>
             <Slider fx:id="volume" onMouseReleased="#setVolume" orientation="VERTICAL" prefHeight="75.0" prefWidth="24.0" value="50.0" />
@@ -61,10 +55,19 @@
       </HBox>
    </bottom>
    <right>
-      <VBox prefHeight="200.0" prefWidth="100.0" BorderPane.alignment="CENTER">
+      <VBox alignment="TOP_CENTER" prefHeight="200.0" prefWidth="100.0">
          <children>
             <Label text="Video Bitrate:" />
-            <Slider fx:id="userVideoBitrate" showTickLabels="true" showTickMarks="true" />
+            <Spinner fx:id="videoBitrateSpinner" editable="true" />
+            <Slider fx:id="videoBitrateSlider" prefWidth="53.0" showTickLabels="true" showTickMarks="true" />
+            <Button fx:id="trimButton" alignment="CENTER" contentDisplay="CENTER" mnemonicParsing="false" onAction="#trimVideo" prefHeight="34.0" prefWidth="51.0" text="✂">
+               <font>
+                  <Font size="15.0" />
+               </font>
+            </Button>
+            <Separator orientation="VERTICAL" prefHeight="385.0" prefWidth="1.0" />
+            <Label text="Estimated size:" />
+            <Label fx:id="estimatedSize" text="Mb" />
          </children>
       </VBox>
    </right>
