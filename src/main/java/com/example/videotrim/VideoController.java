@@ -126,12 +126,6 @@ public class VideoController {
                 videoBitrateSpinner.getValueFactory().setValue((double) newValue);
 
                 estimatedSizeCalculation();
-                /*
-                double durationSec =  mediaPlayer.getTotalDuration().toMillis() / 1000.0;
-                double totalBitrateBps = (videoBitrateSlider.getValue() * 10000000) + 48000;
-                double fileSize = (totalBitrateBps * durationSec) / 8.0 / (1024 * 1024); // em MB
-                estimatedSize.setText(String.format("%.2f MB", fileSize));
-                */
             });
             grabber.stop();
 
@@ -313,6 +307,19 @@ public class VideoController {
 
     }
 
+    public void muteVideo(MouseEvent e){
+        if (mediaPlayer == null) return;
+        mediaPlayer.setMute(!mediaPlayer.isMute());
+
+        if (e.getSource() instanceof Label clickedLabel) {
+            if (mediaPlayer.isMute()) {
+                clickedLabel.setText("🔇");
+            } else {
+                clickedLabel.setText("🔊");
+            }
+        }
+    }
+
     @FXML private Slider volume;
     public void setVolume(){
         if (mediaPlayer == null) return;
@@ -344,20 +351,21 @@ public class VideoController {
 
             if(mediaView != null){
                 System.out.println("mediaView encontrado. fitWidth=" + mediaView.getFitWidth() + ", fitHeight=" + mediaView.getFitHeight());
-                mediaView.setPreserveRatio(false);  // Não preserva proporção para ocupar todo espaço
+                mediaView.setPreserveRatio(true);  // Preserva proporção para exibir vídeo sem distorção
                 mediaView.setSmooth(true);
                 mediaView.setVisible(true);
 
-                // Configura binding responsivo quando a scene estiver disponível
-                mediaView.sceneProperty().addListener((obs, oldScene, newScene) -> {
-                    if (newScene != null && newScene.getWindow() != null) {
-                        // Binding responsivo para ocupar todo o espaço disponível (centro + esquerda)
-                        mediaView.fitWidthProperty().bind(
-                            newScene.getWindow().widthProperty().subtract(200) // Subtrai apenas espaço da sidebar direita
-                        );
-                        mediaView.fitHeightProperty().bind(
-                            newScene.getWindow().heightProperty().subtract(140) // Subtrai espaço mínimo para controles
-                        );
+                // Aguarda o MediaView estar na Scene para configurar o binding
+                Platform.runLater(() -> {
+                    if (mediaView.getScene() != null && mediaView.getScene().getWindow() != null) {
+                        setupMediaViewBinding();
+                    } else {
+                        // Se ainda não estiver na scene, aguarda
+                        mediaView.sceneProperty().addListener((obs, oldScene, newScene) -> {
+                            if (newScene != null && newScene.getWindow() != null) {
+                                setupMediaViewBinding();
+                            }
+                        });
                     }
                 });
 
@@ -388,5 +396,27 @@ public class VideoController {
         } catch (Exception e){
             LOGGER.log(Level.SEVERE, "Erro inesperado ao carregar o vídeo", e);
         }
+    }
+
+    private void setupMediaViewBinding() {
+        if (mediaView == null || mediaView.getScene() == null) return;
+
+        // Remove bindings anteriores se existirem
+        if (mediaView.fitWidthProperty().isBound()) {
+            mediaView.fitWidthProperty().unbind();
+        }
+        if (mediaView.fitHeightProperty().isBound()) {
+            mediaView.fitHeightProperty().unbind();
+        }
+
+        // Calcula dimensões disponíveis
+        DoubleBinding availableWidth = mediaView.getScene().getWindow().widthProperty().subtract(220); // Sidebar + margens
+        DoubleBinding availableHeight = mediaView.getScene().getWindow().heightProperty().subtract(160); // Controles + margens
+
+        // Define tamanhos máximos baseados no espaço disponível
+        mediaView.fitWidthProperty().bind(availableWidth);
+        mediaView.fitHeightProperty().bind(availableHeight);
+
+        System.out.println("MediaView binding configurado - Width: " + availableWidth.get() + ", Height: " + availableHeight.get());
     }
 }

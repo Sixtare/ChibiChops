@@ -15,16 +15,16 @@
 <?import javafx.scene.media.MediaView?>
 <?import javafx.scene.text.Font?>
 
-<BorderPane prefHeight="800.0" prefWidth="1400.0" styleClass="main-container" stylesheets="@../../../styles/modern-ui.css" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.example.videotrim.VideoController">
+<BorderPane prefHeight="900.0" prefWidth="1400.0" styleClass="main-container" stylesheets="@../../../styles/modern-ui.css" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.example.videotrim.VideoController">
    <center>
       <HBox>
          <children>
-            <StackPane styleClass="video-container" HBox.hgrow="ALWAYS">
+            <StackPane maxHeight="Infinity" maxWidth="Infinity" styleClass="video-container" HBox.hgrow="ALWAYS">
                <children>
-                  <MediaView fx:id="mediaView" preserveRatio="false" styleClass="media-view" StackPane.alignment="CENTER" />
+                  <MediaView fx:id="mediaView" preserveRatio="true" styleClass="media-view" StackPane.alignment="CENTER" />
                </children>
                <padding>
-                  <Insets bottom="5.0" left="5.0" right="5.0" top="5.0" />
+                  <Insets bottom="10.0" left="10.0" right="10.0" top="10.0" />
                </padding>
             </StackPane>
          </children>
@@ -59,7 +59,7 @@
                   </StackPane>
                   <VBox alignment="CENTER" spacing="5.0">
                      <children>
-                        <Label styleClass="volume-label" text="🔊" />
+                        <Label onMouseClicked="#muteVideo" styleClass="volume-label" text="🔊" />
                         <Slider fx:id="volume" max="100.0" onMouseReleased="#setVolume" orientation="VERTICAL" prefHeight="60.0" styleClass="volume-slider" value="50.0" />
                      </children>
                   </VBox>
@@ -91,7 +91,7 @@
                </children>
             </VBox>
             <Region VBox.vgrow="ALWAYS" />
-            <Button fx:id="trimButton" maxWidth="120.0" mnemonicParsing="false" onAction="#trimVideo" styleClass="trim-button" text="✂ Trim Video">
+            <Button fx:id="trimButton" maxWidth="120.0" mnemonicParsing="false" onAction="#trimVideo" styleClass="trim-button" text="Trim Video">
                <font>
                   <Font size="14.0" />
                </font>
