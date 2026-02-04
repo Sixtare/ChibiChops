@@ -1,0 +1,316 @@
+/* ===== MAIN CONTAINER ===== */
+.main-container {
+    -fx-background-color: linear-gradient(to bottom, #1a1a1a, #2d2d2d);
+    -fx-font-family: "Segoe UI", "Arial", sans-serif;
+}
+
+/* ===== TOP BAR ===== */
+.top-bar {
+    -fx-background-color: linear-gradient(to bottom, #3a3a3a, #2d2d2d);
+    -fx-border-color: #4a4a4a;
+    -fx-border-width: 0 0 1 0;
+    -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.3), 5, 0, 0, 2);
+}
+
+/* ===== VIDEO CONTAINER ===== */
+.video-container {
+    -fx-background-color: #000000;
+    -fx-background-radius: 10;
+    -fx-border-radius: 10;
+    -fx-border-color: #4a4a4a;
+    -fx-border-width: 1;
+    -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.5), 15, 0, 0, 5);
+    -fx-max-width: Infinity;
+    -fx-max-height: Infinity;
+    -fx-min-width: 0;
+    -fx-min-height: 0;
+}
+
+.media-view {
+    -fx-background-radius: 8;
+}
+
+/* ===== CONTROLS CONTAINER ===== */
+.controls-container {
+    -fx-background-color: linear-gradient(to top, #2d2d2d, #3a3a3a);
+    -fx-border-color: #4a4a4a;
+    -fx-border-width: 1 0 0 0;
+    -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.3), 5, 0, 0, -2);
+}
+
+.player-controls {
+    -fx-background-color: rgba(45, 45, 45, 0.9);
+    -fx-background-radius: 8;
+    -fx-padding: 15;
+}
+
+/* ===== BUTTONS ===== */
+.primary-button {
+    -fx-background-color: linear-gradient(to bottom, #4a90e2, #357abd);
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-font-size: 14px;
+    -fx-background-radius: 8;
+    -fx-border-radius: 8;
+    -fx-padding: 12 20;
+    -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.3), 3, 0, 0, 1);
+    -fx-cursor: hand;
+}
+
+.primary-button:hover {
+    -fx-background-color: linear-gradient(to bottom, #5ba0f2, #4a90e2);
+    -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.4), 5, 0, 0, 2);
+}
+
+.primary-button:pressed {
+    -fx-background-color: linear-gradient(to bottom, #357abd, #2a5f8a);
+    -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.2), 2, 0, 0, 0);
+}
+
+.play-button {
+    -fx-background-color: linear-gradient(to bottom, #27ae60, #229954);
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-background-radius: 50%;
+    -fx-border-radius: 50%;
+    -fx-min-width: 50;
+    -fx-min-height: 50;
+    -fx-max-width: 50;
+    -fx-max-height: 50;
+    -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.3), 5, 0, 0, 2);
+    -fx-cursor: hand;
+}
+
+.play-button:hover {
+    -fx-background-color: linear-gradient(to bottom, #2ecc71, #27ae60);
+    -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.4), 7, 0, 0, 3);
+    -fx-scale-x: 1.1;
+    -fx-scale-y: 1.1;
+}
+
+.play-button:pressed {
+    -fx-background-color: linear-gradient(to bottom, #229954, #1e7e34);
+    -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.2), 3, 0, 0, 1);
+    -fx-scale-x: 0.95;
+    -fx-scale-y: 0.95;
+}
+
+.trim-button {
+    -fx-background-color: linear-gradient(to bottom, #e74c3c, #c0392b);
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-background-radius: 8;
+    -fx-border-radius: 8;
+    -fx-padding: 12 20;
+    -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.3), 3, 0, 0, 1);
+    -fx-cursor: hand;
+}
+
+.trim-button:hover {
+    -fx-background-color: linear-gradient(to bottom, #ec7063, #e74c3c);
+    -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.4), 5, 0, 0, 2);
+}
+
+.trim-button:pressed {
+    -fx-background-color: linear-gradient(to bottom, #c0392b, #a93226);
+    -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.2), 2, 0, 0, 0);
+}
+
+/* ===== PROGRESS BAR ===== */
+.custom-progress-bar {
+    -fx-accent: #4a90e2;
+    -fx-background-color: #1a1a1a;
+    -fx-background-radius: 4;
+    -fx-border-radius: 4;
+    -fx-border-color: #4a4a4a;
+    -fx-border-width: 1;
+    -fx-pref-height: 12;
+    -fx-padding: 2;
+}
+
+.custom-progress-bar .bar {
+    -fx-background-color: #4a90e2;
+    -fx-background-radius: 2;
+    -fx-border-radius: 2;
+    -fx-background-insets: 0;
+    -fx-border-insets: 0;
+}
+
+.custom-progress-bar .track {
+    -fx-background-color: #2d2d2d;
+    -fx-background-radius: 2;
+    -fx-border-radius: 2;
+    -fx-background-insets: 0;
+    -fx-border-insets: 0;
+}
+
+/* ===== TRIM SLIDERS ===== */
+.trim-slider-start .track,
+.trim-slider-end .track {
+    -fx-opacity: 0;
+}
+
+.trim-slider-start .thumb {
+    -fx-background-color: linear-gradient(to bottom, #f39c12, #e67e22);
+    -fx-background-radius: 8;
+    -fx-border-radius: 8;
+    -fx-border-color: #d68910;
+    -fx-border-width: 2;
+    -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.4), 3, 0, 0, 1);
+    -fx-pref-width: 16;
+    -fx-pref-height: 16;
+}
+
+.trim-slider-end .thumb {
+    -fx-background-color: linear-gradient(to bottom, #e74c3c, #c0392b);
+    -fx-background-radius: 8;
+    -fx-border-radius: 8;
+    -fx-border-color: #a93226;
+    -fx-border-width: 2;
+    -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.4), 3, 0, 0, 1);
+    -fx-pref-width: 16;
+    -fx-pref-height: 16;
+}
+
+.trim-slider-start .thumb:hover,
+.trim-slider-end .thumb:hover {
+    -fx-scale-x: 1.2;
+    -fx-scale-y: 1.2;
+}
+
+/* ===== VOLUME SLIDER ===== */
+.volume-slider {
+    -fx-background-color: transparent;
+}
+
+.volume-slider .track {
+    -fx-background-color: #2d2d2d;
+    -fx-background-radius: 3;
+    -fx-border-color: #4a4a4a;
+    -fx-border-width: 1;
+    -fx-border-radius: 3;
+    -fx-pref-width: 6;
+}
+
+.volume-slider .thumb {
+    -fx-background-color: linear-gradient(to bottom, #9b59b6, #8e44ad);
+    -fx-background-radius: 8;
+    -fx-border-radius: 8;
+    -fx-border-color: #7d3c98;
+    -fx-border-width: 2;
+    -fx-pref-width: 16;
+    -fx-pref-height: 16;
+    -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.3), 2, 0, 0, 1);
+}
+
+.volume-slider .thumb:hover {
+    -fx-scale-x: 1.1;
+    -fx-scale-y: 1.1;
+}
+
+/* ===== SIDEBAR ===== */
+.sidebar {
+    -fx-background-color: linear-gradient(to left, #2d2d2d, #3a3a3a);
+    -fx-border-color: #4a4a4a;
+    -fx-border-width: 0 0 0 1;
+    -fx-pref-width: 180;
+    -fx-min-width: 180;
+}
+
+.control-section {
+    -fx-background-color: rgba(45, 45, 45, 0.7);
+    -fx-background-radius: 8;
+    -fx-border-radius: 8;
+    -fx-padding: 15;
+    -fx-border-color: #4a4a4a;
+    -fx-border-width: 1;
+}
+
+.section-separator {
+    -fx-background-color: #4a4a4a;
+    -fx-pref-width: 120;
+    -fx-pref-height: 1;
+}
+
+/* ===== LABELS ===== */
+.section-title {
+    -fx-text-fill: #ecf0f1;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+}
+
+.control-label {
+    -fx-text-fill: #bdc3c7;
+    -fx-font-size: 12px;
+}
+
+.volume-label {
+    -fx-text-fill: #9b59b6;
+    -fx-font-size: 16px;
+}
+
+.size-label {
+    -fx-text-fill: #27ae60;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+}
+
+/* ===== SPINNER ===== */
+.bitrate-spinner {
+    -fx-background-color: #2d2d2d;
+    -fx-text-fill: #ecf0f1;
+    -fx-background-radius: 5;
+    -fx-border-radius: 5;
+    -fx-border-color: #4a4a4a;
+    -fx-border-width: 1;
+}
+
+.bitrate-spinner .text-field {
+    -fx-background-color: transparent;
+    -fx-text-fill: #ecf0f1;
+    -fx-background-radius: 5;
+    -fx-border-radius: 5;
+}
+
+.bitrate-spinner .increment-arrow-button,
+.bitrate-spinner .decrement-arrow-button {
+    -fx-background-color: #4a4a4a;
+    -fx-background-radius: 0 5 5 0, 0 5 5 0;
+    -fx-border-color: #4a4a4a;
+}
+
+.bitrate-spinner .increment-arrow-button:hover,
+.bitrate-spinner .decrement-arrow-button:hover {
+    -fx-background-color: #5a5a5a;
+}
+
+/* ===== BITRATE SLIDER ===== */
+.bitrate-slider {
+    -fx-background-color: transparent;
+}
+
+.bitrate-slider .track {
+    -fx-background-color: #2d2d2d;
+    -fx-background-radius: 3;
+    -fx-border-color: #4a4a4a;
+    -fx-border-width: 1;
+    -fx-border-radius: 3;
+    -fx-pref-height: 6;
+}
+
+.bitrate-slider .thumb {
+    -fx-background-color: linear-gradient(to bottom, #f39c12, #e67e22);
+    -fx-background-radius: 8;
+    -fx-border-radius: 8;
+    -fx-border-color: #d68910;
+    -fx-border-width: 2;
+    -fx-pref-width: 16;
+    -fx-pref-height: 16;
+    -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.3), 2, 0, 0, 1);
+}
+
+.bitrate-slider .thumb:hover {
+    -fx-scale-x: 1.1;
+    -fx-scale-y: 1.1;
+}
+

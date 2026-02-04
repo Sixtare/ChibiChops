@@ -106,11 +106,10 @@ public class VideoController {
 
         try (FFmpegFrameGrabber grabber = new FFmpegFrameGrabber(filePath)){
             grabber.start();
-            double videoBitrate = grabber.getVideoBitrate() / 10000000f; // em Mbps
-            double audioBitrate = grabber.getAudioBitrate();
+            int videoBitrate = grabber.getVideoBitrate() / 10000000; // em Mbps
             double scale = Math.pow(10, 2);
             double originalBitrateRounded = Math.round(videoBitrate * scale) / scale;
-            System.out.println("Bitrate do video em Mbps: " + originalBitrateRounded);
+            System.out.println("Bitrate" + videoBitrate);
 
             videoBitrateSlider.setMax(originalBitrateRounded);
             videoBitrateSlider.setValue(originalBitrateRounded);
@@ -126,11 +125,13 @@ public class VideoController {
             videoBitrateSlider.valueProperty().addListener((obs, oldValue, newValue) -> {;
                 videoBitrateSpinner.getValueFactory().setValue((double) newValue);
 
+                estimatedSizeCalculation();
+                /*
                 double durationSec =  mediaPlayer.getTotalDuration().toMillis() / 1000.0;
                 double totalBitrateBps = (videoBitrateSlider.getValue() * 10000000) + 48000;
                 double fileSize = (totalBitrateBps * durationSec) / 8.0 / (1024 * 1024); // em MB
                 estimatedSize.setText(String.format("%.2f MB", fileSize));
-
+                */
             });
             grabber.stop();
 
@@ -138,6 +139,13 @@ public class VideoController {
             LOGGER.log(Level.SEVERE, "Erro ao resetar controles", e);
         }
 
+    }
+
+    private void estimatedSizeCalculation(){
+        double durationSec =  mediaPlayer.getTotalDuration().toMillis() / 1000.0;
+        double totalBitrateBps = (videoBitrateSlider.getValue() * 10000000) + 48000;
+        double fileSize = (totalBitrateBps * durationSec) / 8.0 / (1024 * 1024); // em MB
+        estimatedSize.setText(String.format("%.2f MB", fileSize));
     }
 
     @FXML
@@ -191,12 +199,16 @@ public class VideoController {
             Duration startDuration = new Duration((totalMillis * (startPoint.getValue() / 100)));
             mediaPlayer.setStartTime(startDuration);
             mediaPlayer.seek(mediaPlayer.getStartTime());
+
+            estimatedSizeCalculation();
         }));
         endPoint.valueProperty().addListener(((observableValue, oldValue, newValue) ->{
             float totalMillis = (float) mediaPlayer.getMedia().durationProperty().getValue().toMillis();
             Duration endDuration = new Duration((totalMillis * (endPoint.getValue() / 100)));
 
             mediaPlayer.setStopTime(endDuration);
+
+            estimatedSizeCalculation();
         }));
 
     }
@@ -269,7 +281,7 @@ public class VideoController {
                     recorder.setFormat("mp4");
                     recorder.setVideoCodec(avcodec.AV_CODEC_ID_H264);
                     recorder.setPixelFormat(avutil.AV_PIX_FMT_YUV420P);
-                    recorder.setVideoCodecName("libx264");
+                    recorder.setVideoCodecName("libx265");
                     recorder.setVideoBitrate(videoBitrate);
                     recorder.setVideoOption("crf", "23");
                     recorder.setVideoOption("preset", "medium");
@@ -332,11 +344,23 @@ public class VideoController {
 
             if(mediaView != null){
                 System.out.println("mediaView encontrado. fitWidth=" + mediaView.getFitWidth() + ", fitHeight=" + mediaView.getFitHeight());
-                mediaView.setPreserveRatio(true);
+                mediaView.setPreserveRatio(false);  // Não preserva proporção para ocupar todo espaço
                 mediaView.setSmooth(true);
                 mediaView.setVisible(true);
-                if(mediaView.getFitWidth() <= 0) mediaView.setFitWidth(1000);
-                if(mediaView.getFitHeight() <= 0) mediaView.setFitHeight(500);
+
+                // Configura binding responsivo quando a scene estiver disponível
+                mediaView.sceneProperty().addListener((obs, oldScene, newScene) -> {
+                    if (newScene != null && newScene.getWindow() != null) {
+                        // Binding responsivo para ocupar todo o espaço disponível (centro + esquerda)
+                        mediaView.fitWidthProperty().bind(
+                            newScene.getWindow().widthProperty().subtract(200) // Subtrai apenas espaço da sidebar direita
+                        );
+                        mediaView.fitHeightProperty().bind(
+                            newScene.getWindow().heightProperty().subtract(140) // Subtrai espaço mínimo para controles
+                        );
+                    }
+                });
+
                 mediaView.setMediaPlayer(mediaPlayer);
             } else {
                 System.out.println("mediaView é nulo — verifique se o MediaView tem fx:id no FXML");

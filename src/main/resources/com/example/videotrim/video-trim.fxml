@@ -9,66 +9,97 @@
 <?import javafx.scene.control.Spinner?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.media.MediaView?>
 <?import javafx.scene.text.Font?>
 
-<BorderPane prefHeight="720.0" prefWidth="1280.0" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.example.videotrim.VideoController">
+<BorderPane prefHeight="800.0" prefWidth="1400.0" styleClass="main-container" stylesheets="@../../../styles/modern-ui.css" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.example.videotrim.VideoController">
    <center>
-      <MediaView fx:id="mediaView" fitHeight="600.0" fitWidth="1000.0" preserveRatio="true" BorderPane.alignment="CENTER" />
+      <HBox>
+         <children>
+            <StackPane styleClass="video-container" HBox.hgrow="ALWAYS">
+               <children>
+                  <MediaView fx:id="mediaView" preserveRatio="false" styleClass="media-view" StackPane.alignment="CENTER" />
+               </children>
+               <padding>
+                  <Insets bottom="5.0" left="5.0" right="5.0" top="5.0" />
+               </padding>
+            </StackPane>
+         </children>
+      </HBox>
    </center>
    <top>
-      <HBox prefHeight="10.0" prefWidth="200.0" BorderPane.alignment="CENTER">
+      <HBox alignment="CENTER" spacing="15.0" styleClass="top-bar">
          <children>
-            <Button mnemonicParsing="false" onAction="#fileSelect" prefHeight="34.0" prefWidth="51.0" text="Open" />
+            <Button mnemonicParsing="false" onAction="#fileSelect" styleClass="primary-button" text="📁 Open Video" />
          </children>
+         <padding>
+            <Insets bottom="15.0" left="20.0" right="20.0" top="15.0" />
+         </padding>
       </HBox>
    </top>
    <bottom>
-      <HBox prefHeight="50.0" prefWidth="200.0" spacing="10.0" BorderPane.alignment="CENTER">
+      <VBox spacing="15.0" styleClass="controls-container">
          <children>
-            <Button fx:id="playButton" alignment="CENTER" mnemonicParsing="false" onAction="#play" prefHeight="34.0" prefWidth="51.0" text="▶">
-               <font>
-                  <Font size="15.0" />
-               </font>
-               <HBox.margin>
-                  <Insets top="8.0" />
-               </HBox.margin>
-            </Button>
-            <StackPane prefHeight="50.0" prefWidth="1101.0">
+            <HBox alignment="CENTER" spacing="15.0" styleClass="player-controls">
                <children>
-                  <ProgressBar id="progressBar" fx:id="progressBar" onMouseClicked="#seekProgress" prefHeight="34.0" prefWidth="1193.0" progress="0.0" />
-                  <Slider fx:id="startPoint" stylesheets="@../../../styles/slider.css" StackPane.alignment="TOP_CENTER">
-                     <StackPane.margin>
-                        <Insets />
-                     </StackPane.margin>
-                  </Slider>
-                  <Slider fx:id="endPoint" stylesheets="@../../../styles/slider.css" value="100.0" StackPane.alignment="BOTTOM_CENTER" />
+                  <Button fx:id="playButton" alignment="CENTER" mnemonicParsing="false" onAction="#play" styleClass="play-button" text="▶">
+                     <font>
+                        <Font size="18.0" />
+                     </font>
+                  </Button>
+                  <StackPane HBox.hgrow="ALWAYS">
+                     <children>
+                        <ProgressBar fx:id="progressBar" maxWidth="Infinity" onMouseClicked="#seekProgress" progress="0.0" styleClass="custom-progress-bar" />
+                        <Slider fx:id="startPoint" maxWidth="Infinity" styleClass="trim-slider-start" StackPane.alignment="TOP_CENTER" />
+                        <Slider fx:id="endPoint" maxWidth="Infinity" styleClass="trim-slider-end" value="100.0" StackPane.alignment="BOTTOM_CENTER" />
+                     </children>
+                  </StackPane>
+                  <VBox alignment="CENTER" spacing="5.0">
+                     <children>
+                        <Label styleClass="volume-label" text="🔊" />
+                        <Slider fx:id="volume" max="100.0" onMouseReleased="#setVolume" orientation="VERTICAL" prefHeight="60.0" styleClass="volume-slider" value="50.0" />
+                     </children>
+                  </VBox>
                </children>
-            </StackPane>
-            <Slider fx:id="volume" onMouseReleased="#setVolume" orientation="VERTICAL" prefHeight="75.0" prefWidth="24.0" value="50.0" />
+            </HBox>
          </children>
-         <BorderPane.margin>
-            <Insets />
-         </BorderPane.margin>
-      </HBox>
+         <padding>
+            <Insets bottom="20.0" left="20.0" right="20.0" top="10.0" />
+         </padding>
+      </VBox>
    </bottom>
    <right>
-      <VBox alignment="TOP_CENTER" prefHeight="200.0" prefWidth="100.0">
+      <VBox alignment="TOP_CENTER" spacing="20.0" styleClass="sidebar">
          <children>
-            <Label text="Video Bitrate:" />
-            <Spinner fx:id="videoBitrateSpinner" editable="true" />
-            <Slider fx:id="videoBitrateSlider" prefWidth="53.0" showTickLabels="true" showTickMarks="true" />
-            <Button fx:id="trimButton" alignment="CENTER" contentDisplay="CENTER" mnemonicParsing="false" onAction="#trimVideo" prefHeight="34.0" prefWidth="51.0" text="✂">
+            <VBox alignment="CENTER" spacing="10.0" styleClass="control-section">
+               <children>
+                  <Label styleClass="section-title" text="🎬 Video Quality" />
+                  <Label styleClass="control-label" text="Bitrate (Mbps):" />
+                  <Spinner fx:id="videoBitrateSpinner" editable="true" maxWidth="120.0" styleClass="bitrate-spinner" />
+                  <Slider fx:id="videoBitrateSlider" maxWidth="120.0" showTickLabels="true" showTickMarks="true" styleClass="bitrate-slider" />
+               </children>
+            </VBox>
+            <Separator styleClass="section-separator" />
+            <VBox alignment="CENTER" spacing="10.0" styleClass="control-section">
+               <children>
+                  <Label styleClass="section-title" text="📊 File Info" />
+                  <Label styleClass="control-label" text="Estimated Size:" />
+                  <Label fx:id="estimatedSize" styleClass="size-label" text="-- MB" />
+               </children>
+            </VBox>
+            <Region VBox.vgrow="ALWAYS" />
+            <Button fx:id="trimButton" maxWidth="120.0" mnemonicParsing="false" onAction="#trimVideo" styleClass="trim-button" text="✂ Trim Video">
                <font>
-                  <Font size="15.0" />
+                  <Font size="14.0" />
                </font>
             </Button>
-            <Separator orientation="VERTICAL" prefHeight="385.0" prefWidth="1.0" />
-            <Label text="Estimated size:" />
-            <Label fx:id="estimatedSize" text="Mb" />
          </children>
+         <padding>
+            <Insets bottom="20.0" left="15.0" right="15.0" top="20.0" />
+         </padding>
       </VBox>
    </right>
 </BorderPane>
