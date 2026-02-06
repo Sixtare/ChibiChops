@@ -29,9 +29,8 @@ public class VideoTrim extends Application {
         stage.setScene(scene);
         stage.show();
 
-        // Aplica o tema do Windows (claro/escuro) na barra de título
-        // Deve ser chamado APÓS stage.show() para o handle da janela existir
         WindowsThemeHelper.applySystemTheme(stage);
+
     }
 
 }

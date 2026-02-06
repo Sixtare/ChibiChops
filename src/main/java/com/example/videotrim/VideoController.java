@@ -2,9 +2,10 @@ package com.example.videotrim;
 
 import javafx.fxml.FXML;
 import java.io.File;
-
 import javafx.scene.control.*;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.input.ScrollEvent;
+import javafx.scene.layout.Pane;
 import javafx.scene.media.Media;
 import javafx.scene.media.MediaException;
 import javafx.scene.media.MediaPlayer;
@@ -288,7 +289,7 @@ public class VideoController {
                     recorder.setAudioChannels(audioChannels);
                     recorder.start();
 
-                    long endTs = stopMs * 1000; // micros
+                    long endTs = stopMs * 1000;
                     Frame frame;
                     while (true) {
                         frame = grabber.grab();
@@ -326,6 +327,43 @@ public class VideoController {
         mediaPlayer.setVolume((volume.getValue() / 100));
     }
 
+    public void scrollSetVolume(ScrollEvent e){
+        if (mediaPlayer == null) return;
+
+        double delta = e.getDeltaY();
+        double currentVolume = mediaPlayer.getVolume() * 100;
+        double newVolume = currentVolume + (delta > 0 ? 5 : -5);
+        newVolume = Math.max(0, Math.min(100, newVolume));
+
+        mediaPlayer.setVolume(newVolume / 100);
+        volume.setValue(newVolume);
+    }
+
+    Label timeOnHover = new Label();
+    public void hoverShowDuration(MouseEvent e){
+        if (mediaPlayer == null) return;
+
+        timeOnHover.setStyle("-fx-background-color: rgba(0, 0, 0, 0.8); -fx-text-fill: white;");
+
+        if (e.getSource() instanceof ProgressBar bar){
+            Pane stackPane = (Pane) bar.getParent();
+
+            if (!stackPane.getChildren().contains(timeOnHover))
+                stackPane.getChildren().add(timeOnHover);
+
+            double dx = e.getX();
+            double dwidth = progressBar.getWidth();
+            double progression = (dx / dwidth);
+            int milliseconds = (int) (progression * mediaPlayer.getMedia().durationProperty().getValue().toMillis());
+            int seconds = milliseconds / 1000;
+            timeOnHover.setText(String.format("%02d:%02d", seconds / 60, seconds % 60));
+
+            timeOnHover.setTranslateX(e.getX() - bar.getWidth() / 2);
+            timeOnHover.setTranslateY(e.getY() - 30);
+            timeOnHover.toFront();
+        }
+    }
+
     public void playVideo(String path){
         File file = new File(path);
         if(!file.exists()){
@@ -342,7 +380,7 @@ public class VideoController {
             mediaPlayer.setVolume(0.2);
             volume.setValue(20);
             videoHasEnded = false;
-            currentFilePath = path; // define o caminho do arquivo atual
+            currentFilePath = path;
 
             mediaPlayer.onEndOfMediaProperty().set(()->{
                 videoHasEnded = true;
@@ -351,16 +389,14 @@ public class VideoController {
 
             if(mediaView != null){
                 System.out.println("mediaView encontrado. fitWidth=" + mediaView.getFitWidth() + ", fitHeight=" + mediaView.getFitHeight());
-                mediaView.setPreserveRatio(true);  // Preserva proporção para exibir vídeo sem distorção
+                mediaView.setPreserveRatio(true);
                 mediaView.setSmooth(true);
                 mediaView.setVisible(true);
 
-                // Aguarda o MediaView estar na Scene para configurar o binding
                 Platform.runLater(() -> {
                     if (mediaView.getScene() != null && mediaView.getScene().getWindow() != null) {
                         setupMediaViewBinding();
                     } else {
-                        // Se ainda não estiver na scene, aguarda
                         mediaView.sceneProperty().addListener((obs, oldScene, newScene) -> {
                             if (newScene != null && newScene.getWindow() != null) {
                                 setupMediaViewBinding();
@@ -401,7 +437,6 @@ public class VideoController {
     private void setupMediaViewBinding() {
         if (mediaView == null || mediaView.getScene() == null) return;
 
-        // Remove bindings anteriores se existirem
         if (mediaView.fitWidthProperty().isBound()) {
             mediaView.fitWidthProperty().unbind();
         }
@@ -409,11 +444,9 @@ public class VideoController {
             mediaView.fitHeightProperty().unbind();
         }
 
-        // Calcula dimensões disponíveis
         DoubleBinding availableWidth = mediaView.getScene().getWindow().widthProperty().subtract(220); // Sidebar + margens
         DoubleBinding availableHeight = mediaView.getScene().getWindow().heightProperty().subtract(160); // Controles + margens
 
-        // Define tamanhos máximos baseados no espaço disponível
         mediaView.fitWidthProperty().bind(availableWidth);
         mediaView.fitHeightProperty().bind(availableHeight);
 

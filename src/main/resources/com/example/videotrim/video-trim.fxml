@@ -15,13 +15,13 @@
 <?import javafx.scene.media.MediaView?>
 <?import javafx.scene.text.Font?>
 
-<BorderPane prefHeight="900.0" prefWidth="1400.0" styleClass="main-container" stylesheets="@../../../styles/modern-ui.css" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.example.videotrim.VideoController">
+<BorderPane onScroll="#scrollSetVolume" prefHeight="900.0" prefWidth="1400.0" styleClass="main-container" stylesheets="@../../../styles/modern-ui.css" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.example.videotrim.VideoController">
    <center>
       <HBox>
          <children>
             <StackPane maxHeight="Infinity" maxWidth="Infinity" styleClass="video-container" HBox.hgrow="ALWAYS">
                <children>
-                  <MediaView fx:id="mediaView" preserveRatio="true" styleClass="media-view" StackPane.alignment="CENTER" />
+                  <MediaView fx:id="mediaView" onMouseClicked="#play" preserveRatio="true" styleClass="media-view" StackPane.alignment="CENTER" />
                </children>
                <padding>
                   <Insets bottom="10.0" left="10.0" right="10.0" top="10.0" />
@@ -52,7 +52,7 @@
                   </Button>
                   <StackPane HBox.hgrow="ALWAYS">
                      <children>
-                        <ProgressBar fx:id="progressBar" maxWidth="Infinity" onMouseClicked="#seekProgress" progress="0.0" styleClass="custom-progress-bar" />
+                        <ProgressBar fx:id="progressBar" maxWidth="Infinity" onMouseClicked="#seekProgress" onMouseEntered="#hoverShowDuration" onMouseMoved="#hoverShowDuration" progress="0.0" styleClass="custom-progress-bar" />
                         <Slider fx:id="startPoint" maxWidth="Infinity" styleClass="trim-slider-start" StackPane.alignment="TOP_CENTER" />
                         <Slider fx:id="endPoint" maxWidth="Infinity" styleClass="trim-slider-end" value="100.0" StackPane.alignment="BOTTOM_CENTER" />
                      </children>
