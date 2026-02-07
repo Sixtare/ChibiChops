@@ -146,7 +146,8 @@
 
 /* ===== TRIM SLIDERS ===== */
 .trim-slider-start .track,
-.trim-slider-end .track {
+.trim-slider-end .track,
+.trim-slider-duration .track{
     -fx-opacity: 0;
 }
 
@@ -166,6 +167,17 @@
     -fx-background-radius: 8;
     -fx-border-radius: 8;
     -fx-border-color: #a93226;
+    -fx-border-width: 2;
+    -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.4), 3, 0, 0, 1);
+    -fx-pref-width: 16;
+    -fx-pref-height: 16;
+}
+
+.trim-slider-duration .thumb {
+    -fx-background-color: linear-gradient(to bottom, #fbfbf9, #f8f3ea);
+    -fx-background-radius: 8;
+    -fx-border-radius: 8;
+    -fx-border-color: #000000;
     -fx-border-width: 2;
     -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.4), 3, 0, 0, 1);
     -fx-pref-width: 16;

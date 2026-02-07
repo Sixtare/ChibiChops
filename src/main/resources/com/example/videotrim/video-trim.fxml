@@ -33,7 +33,7 @@
    <top>
       <HBox alignment="CENTER" spacing="15.0" styleClass="top-bar">
          <children>
-            <Button mnemonicParsing="false" onAction="#fileSelect" styleClass="primary-button" text="📁 Open Video" />
+            <Button mnemonicParsing="false" onAction="#fileSelect" styleClass="primary-button" text="Open Video" />
          </children>
          <padding>
             <Insets bottom="15.0" left="20.0" right="20.0" top="15.0" />
@@ -55,6 +55,7 @@
                         <ProgressBar fx:id="progressBar" maxWidth="Infinity" onMouseClicked="#seekProgress" onMouseEntered="#hoverShowDuration" onMouseMoved="#hoverShowDuration" progress="0.0" styleClass="custom-progress-bar" />
                         <Slider fx:id="startPoint" maxWidth="Infinity" styleClass="trim-slider-start" StackPane.alignment="TOP_CENTER" />
                         <Slider fx:id="endPoint" maxWidth="Infinity" styleClass="trim-slider-end" value="100.0" StackPane.alignment="BOTTOM_CENTER" />
+                        <Slider fx:id="progressSlider" styleClass="trim-slider-duration" />
                      </children>
                   </StackPane>
                   <VBox alignment="CENTER" spacing="5.0">
@@ -76,7 +77,7 @@
          <children>
             <VBox alignment="CENTER" spacing="10.0" styleClass="control-section">
                <children>
-                  <Label styleClass="section-title" text="🎬 Video Quality" />
+                  <Label styleClass="section-title" text="Video Quality" />
                   <Label styleClass="control-label" text="Bitrate (Mbps):" />
                   <Spinner fx:id="videoBitrateSpinner" editable="true" maxWidth="120.0" styleClass="bitrate-spinner" />
                   <Slider fx:id="videoBitrateSlider" maxWidth="120.0" showTickLabels="true" showTickMarks="true" styleClass="bitrate-slider" />

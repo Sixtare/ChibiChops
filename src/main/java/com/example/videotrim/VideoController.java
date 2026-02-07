@@ -143,33 +143,42 @@ public class VideoController {
         estimatedSize.setText(String.format("%.2f MB", fileSize));
     }
 
-    @FXML
-    private ProgressBar progressBar;
+    @FXML private ProgressBar progressBar;
+    @FXML private Slider progressSlider;
     private void setProgressBar(){
-        // Proteções contra NPE e unbind anterior
-        if (progressBar == null) return;
+        progressSlider.setMouseTransparent(true);
+
         if (mediaPlayer == null) {
             progressBar.setProgress(0);
-            return;
+        }else
+            progressBar.setProgress(1);
+
+
+        if (progressBar.lookup(".bar") != null) {
+            progressBarColor();
         }
 
-        if (progressBar.progressProperty().isBound()) {
-            progressBar.progressProperty().unbind();
-        }
 
-        DoubleBinding progressBinding = Bindings.createDoubleBinding(() -> {
-            Duration total = mediaPlayer.getMedia().durationProperty().getValue();
-            Duration current = mediaPlayer.getCurrentTime();
+        mediaPlayer.currentTimeProperty().addListener((obs, oldTime, newTime) -> {;
+            double progress = newTime.toMillis() / mediaPlayer.getMedia().durationProperty().get().toMillis();
+            progressSlider.setValue(progress * 100);
+        });
 
-            if (total == null || total.isUnknown() || total.toMillis() <= 0) return 0.0;
-            if (current == null || current.isUnknown()) return 0.0;
+    }
 
-            return current.toMillis() / total.toMillis();
-        }, mediaPlayer.currentTimeProperty(), mediaPlayer.totalDurationProperty());
+    private void progressBarColor(){
+        int trimPercentLeft = (int) startPoint.getValue();
+        int trimPercentRight = (int) endPoint.getValue();
 
-        progressBar.progressProperty().bind(progressBinding);
-
-
+        progressBar.lookup(".bar").setStyle(
+                "-fx-background-color: linear-gradient(to right, " +
+                        "#cccccc 0%, " +
+                        "#cccccc " + trimPercentLeft + "%, " +      // Cinza termina no startPoint
+                        "#0096C9 " + trimPercentLeft + "%, " +      // Azul começa no startPoint (mudança brusca)
+                        "#0096C9 " + trimPercentRight + "%, " +      // Azul termina no endPoint
+                        "#cccccc " + trimPercentRight + "%, " +      // Cinza começa no endPoint (mudança brusca)
+                        "#cccccc 100%)"
+        );
     }
 
     public void seekProgress(MouseEvent e){
@@ -189,13 +198,16 @@ public class VideoController {
     public void setPoints(){
         if (mediaPlayer == null) return;
 
+
         startPoint.valueProperty().addListener(((observableValue, oldValue, newValue) ->{
             float totalMillis = (float) mediaPlayer.getMedia().durationProperty().getValue().toMillis();
             Duration startDuration = new Duration((totalMillis * (startPoint.getValue() / 100)));
             mediaPlayer.setStartTime(startDuration);
             mediaPlayer.seek(mediaPlayer.getStartTime());
 
+            mediaPlayer.setAutoPlay(false);
             estimatedSizeCalculation();
+            progressBarColor();
         }));
         endPoint.valueProperty().addListener(((observableValue, oldValue, newValue) ->{
             float totalMillis = (float) mediaPlayer.getMedia().durationProperty().getValue().toMillis();
@@ -204,6 +216,7 @@ public class VideoController {
             mediaPlayer.setStopTime(endDuration);
 
             estimatedSizeCalculation();
+            progressBarColor();
         }));
 
     }
@@ -220,7 +233,7 @@ public class VideoController {
         }
 
         long startMs = (long) mediaPlayer.getStartTime().toMillis();
-        // Se stopTime não estiver definido, usa a duração total da mídia
+
         Duration stopDuration = mediaPlayer.getStopTime();
         long stopMs;
         if (stopDuration == null || stopDuration.isUnknown() || stopDuration.toMillis() <= 0) {
@@ -343,7 +356,8 @@ public class VideoController {
     public void hoverShowDuration(MouseEvent e){
         if (mediaPlayer == null) return;
 
-        timeOnHover.setStyle("-fx-background-color: rgba(0, 0, 0, 0.8); -fx-text-fill: white;");
+        timeOnHover.setStyle("-fx-background-color: rgba(0, 0, 0, 0.8); -fx-text-fill: white;" +
+                "-fx-animated: fadeIn 0.2s ease-in-out; -fx-padding: 5px; -fx-border-radius: 5px; -fx-background-radius: 5px;");
 
         if (e.getSource() instanceof ProgressBar bar){
             Pane stackPane = (Pane) bar.getParent();
@@ -359,9 +373,14 @@ public class VideoController {
             timeOnHover.setText(String.format("%02d:%02d", seconds / 60, seconds % 60));
 
             timeOnHover.setTranslateX(e.getX() - bar.getWidth() / 2);
-            timeOnHover.setTranslateY(e.getY() - 30);
+            timeOnHover.setTranslateY(progressBar.getTranslateY() - 25);
             timeOnHover.toFront();
+
+            bar.setOnMouseExited(ev -> stackPane.getChildren().remove(timeOnHover));
         }
+
+
+
     }
 
     public void playVideo(String path){
