@@ -24,7 +24,7 @@ public class VideoTrim extends Application {
         int usableWidth = (int) screenRect.getWidth();
         int usableHeight = (int) screenRect.getHeight();
         stage.setWidth(usableWidth * 0.8);
-        stage.setHeight(usableHeight);
+        stage.setHeight(usableHeight * 0.8);
 
         stage.setScene(scene);
         stage.show();

@@ -1,5 +1,6 @@
 package com.example.videotrim;
 
+import javafx.beans.value.ChangeListener;
 import javafx.fxml.FXML;
 import java.io.File;
 import javafx.scene.control.*;
@@ -10,7 +11,6 @@ import javafx.scene.media.Media;
 import javafx.scene.media.MediaException;
 import javafx.scene.media.MediaPlayer;
 import javafx.scene.media.MediaView;
-import javafx.beans.binding.Bindings;
 import javafx.beans.binding.DoubleBinding;
 import javafx.application.Platform;
 import javafx.stage.FileChooser;
@@ -27,8 +27,8 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 public class VideoController {
-    private MediaPlayer mediaPlayer;
-    private String currentFilePath; // caminho do arquivo carregado para trim
+    public MediaPlayer mediaPlayer;
+    private String currentFilePath;
 
     private static final Logger LOGGER = Logger.getLogger(VideoController.class.getName());
     private boolean videoHasEnded;
@@ -38,12 +38,13 @@ public class VideoController {
 
     public void play(){
         if (mediaPlayer == null) return;
-        else if (videoHasEnded) {
+        System.out.println(mediaPlayer.getStatus());
+        if (videoHasEnded) {
             mediaPlayer.seek(new Duration(mediaPlayer.getStartTime().toMillis()));
             videoHasEnded = false;
         }
         //Unpauses the video
-        else if (mediaPlayer.getStatus() == MediaPlayer.Status.PAUSED) {
+        else if (mediaPlayer.getStatus() == MediaPlayer.Status.PAUSED || mediaPlayer.getStatus() == MediaPlayer.Status.READY){
             mediaPlayer.play();
         }
         //Pauses the video
@@ -145,6 +146,8 @@ public class VideoController {
 
     @FXML private ProgressBar progressBar;
     @FXML private Slider progressSlider;
+    public ChangeListener<Duration> progressListener;
+    public boolean isProgressListenerAttached = false;
     private void setProgressBar(){
         progressSlider.setMouseTransparent(true);
 
@@ -153,32 +156,17 @@ public class VideoController {
         }else
             progressBar.setProgress(1);
 
-
         if (progressBar.lookup(".bar") != null) {
             progressBarColor();
         }
 
-
-        mediaPlayer.currentTimeProperty().addListener((obs, oldTime, newTime) -> {;
+        progressListener = (obs, oldTime, newTime) -> {
             double progress = newTime.toMillis() / mediaPlayer.getMedia().durationProperty().get().toMillis();
             progressSlider.setValue(progress * 100);
-        });
+        };
 
-    }
-
-    private void progressBarColor(){
-        int trimPercentLeft = (int) startPoint.getValue();
-        int trimPercentRight = (int) endPoint.getValue();
-
-        progressBar.lookup(".bar").setStyle(
-                "-fx-background-color: linear-gradient(to right, " +
-                        "#cccccc 0%, " +
-                        "#cccccc " + trimPercentLeft + "%, " +      // Cinza termina no startPoint
-                        "#0096C9 " + trimPercentLeft + "%, " +      // Azul começa no startPoint (mudança brusca)
-                        "#0096C9 " + trimPercentRight + "%, " +      // Azul termina no endPoint
-                        "#cccccc " + trimPercentRight + "%, " +      // Cinza começa no endPoint (mudança brusca)
-                        "#cccccc 100%)"
-        );
+        mediaPlayer.currentTimeProperty().addListener(progressListener);
+        isProgressListenerAttached = true;
     }
 
     public void seekProgress(MouseEvent e){
@@ -198,25 +186,58 @@ public class VideoController {
     public void setPoints(){
         if (mediaPlayer == null) return;
 
-
         startPoint.valueProperty().addListener(((observableValue, oldValue, newValue) ->{
+            estimatedSizeCalculation();
+            progressBarColor();
+
             float totalMillis = (float) mediaPlayer.getMedia().durationProperty().getValue().toMillis();
             Duration startDuration = new Duration((totalMillis * (startPoint.getValue() / 100)));
             mediaPlayer.setStartTime(startDuration);
-            mediaPlayer.seek(mediaPlayer.getStartTime());
 
-            mediaPlayer.setAutoPlay(false);
-            estimatedSizeCalculation();
-            progressBarColor();
+            if (startPoint.getValue() >= progressSlider.getValue()) {
+                progressSlider.setValue(startPoint.getValue());
+
+                if (!isProgressListenerAttached) return;
+                mediaPlayer.currentTimeProperty().removeListener(progressListener);
+                isProgressListenerAttached = false;
+                System.out.println("Removed listener");
+            }
+
+            startPoint.setOnMouseReleased(ev -> {
+
+                if (isProgressListenerAttached) return;
+                mediaPlayer.currentTimeProperty().addListener(progressListener);
+                mediaPlayer.seek(new Duration(startDuration.toMillis() + 100));
+                isProgressListenerAttached = true;
+                System.out.println("Attached again");
+            });
+
         }));
         endPoint.valueProperty().addListener(((observableValue, oldValue, newValue) ->{
-            float totalMillis = (float) mediaPlayer.getMedia().durationProperty().getValue().toMillis();
-            Duration endDuration = new Duration((totalMillis * (endPoint.getValue() / 100)));
-
-            mediaPlayer.setStopTime(endDuration);
-
             estimatedSizeCalculation();
             progressBarColor();
+            
+            float totalMillis = (float) mediaPlayer.getMedia().durationProperty().getValue().toMillis();
+            Duration endDuration = new Duration((totalMillis * (endPoint.getValue() / 100)));
+            mediaPlayer.setStopTime(endDuration);
+
+            if (endPoint.getValue() <= (progressSlider.getValue())) {
+                progressSlider.setValue(endPoint.getValue());
+
+                if (!isProgressListenerAttached) return;
+                mediaPlayer.currentTimeProperty().removeListener(progressListener);
+                isProgressListenerAttached = false;
+                System.out.println("Removed listener");
+            }
+
+            endPoint.setOnMouseReleased(ev -> {
+
+                if (isProgressListenerAttached) return;
+                mediaPlayer.currentTimeProperty().addListener(progressListener);
+                mediaPlayer.seek(new Duration(endDuration.toMillis() + 100));
+                isProgressListenerAttached = true;
+                System.out.println("Attached again");
+            });
         }));
 
     }
@@ -379,8 +400,6 @@ public class VideoController {
             bar.setOnMouseExited(ev -> stackPane.getChildren().remove(timeOnHover));
         }
 
-
-
     }
 
     public void playVideo(String path){
@@ -442,7 +461,7 @@ public class VideoController {
 
                 Platform.runLater(this::setProgressBar);
             });
-            mediaPlayer.setAutoPlay(true);
+            //mediaPlayer.setAutoPlay(true);
 
             playButtonIconHandler();
 
@@ -470,5 +489,20 @@ public class VideoController {
         mediaView.fitHeightProperty().bind(availableHeight);
 
         System.out.println("MediaView binding configurado - Width: " + availableWidth.get() + ", Height: " + availableHeight.get());
+    }
+
+    private void progressBarColor(){
+        double trimPercentLeft = startPoint.getValue();
+        double trimPercentRight = endPoint.getValue();
+
+        progressBar.lookup(".bar").setStyle(
+                "-fx-background-color: linear-gradient(to right, " +
+                        "#cccccc 0%, " +
+                        "#cccccc " + trimPercentLeft + "%, " +      // Cinza termina no startPoint
+                        "#0096C9 " + trimPercentLeft + "%, " +      // Azul começa no startPoint (mudança brusca)
+                        "#0096C9 " + trimPercentRight + "%, " +      // Azul termina no endPoint
+                        "#cccccc " + trimPercentRight + "%, " +      // Cinza começa no endPoint (mudança brusca)
+                        "#cccccc 100%)"
+        );
     }
 }
