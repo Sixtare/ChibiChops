@@ -7,33 +7,26 @@ import javafx.scene.control.*;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.Pane;
-import javafx.scene.media.Media;
-import javafx.scene.media.MediaException;
 import javafx.scene.media.MediaPlayer;
 import javafx.scene.media.MediaView;
 import javafx.beans.binding.DoubleBinding;
-import javafx.application.Platform;
 import javafx.stage.FileChooser;
 import javafx.stage.FileChooser.ExtensionFilter;
 import javafx.stage.Window;
 import javafx.util.Duration;
-import org.bytedeco.ffmpeg.global.avcodec;
-import org.bytedeco.ffmpeg.global.avutil;
 import org.bytedeco.javacv.FFmpegFrameGrabber;
-import org.bytedeco.javacv.FFmpegFrameRecorder;
-import org.bytedeco.javacv.Frame;
-
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
 public class VideoController {
+
     public MediaPlayer mediaPlayer;
-    private String currentFilePath;
+    public String currentFilePath;
 
-    private static final Logger LOGGER = Logger.getLogger(VideoController.class.getName());
-    private boolean videoHasEnded;
+    public static final Logger LOGGER = Logger.getLogger(VideoController.class.getName());
+    public boolean videoHasEnded;
 
-    @FXML private MediaView mediaView;
+    @FXML public MediaView mediaView;
     @FXML private Button playButton;
 
     public void play(){
@@ -54,7 +47,7 @@ public class VideoController {
 
     }
 
-    private void playButtonIconHandler(){
+    public void playButtonIconHandler(){
         mediaPlayer.statusProperty().addListener((observableValue, oldValue, newValue) -> {
 
             System.out.printf(mediaPlayer.getStatus().toString());
@@ -88,7 +81,8 @@ public class VideoController {
             String filePath = selectedFile.getPath();
 
             setupControls(selectedFile);
-            playVideo(filePath);
+            //playVideo(filePath);
+            new VideoPlayer(this).playVideo(filePath);
             setPoints();
 
         } else {
@@ -96,7 +90,7 @@ public class VideoController {
         }
 
     }
-    @FXML private Slider videoBitrateSlider;
+    @FXML public Slider videoBitrateSlider;
     @FXML private Spinner<Double> videoBitrateSpinner;
     private void setupControls(File filePath) {
         if (mediaPlayer != null) mediaPlayer.dispose();
@@ -148,7 +142,7 @@ public class VideoController {
     @FXML private Slider progressSlider;
     public ChangeListener<Duration> progressListener;
     public boolean isProgressListenerAttached = false;
-    private void setProgressBar(){
+    public void setProgressBar(){
         progressSlider.setMouseTransparent(true);
 
         if (mediaPlayer == null) {
@@ -244,102 +238,7 @@ public class VideoController {
 
     @FXML Label estimatedSize;
     public void trimVideo(){
-        if (currentFilePath == null || currentFilePath.isEmpty()){
-            LOGGER.warning("Nenhum vídeo carregado para trimar.");
-            return;
-        }
-        if (mediaPlayer == null) {
-            LOGGER.warning("MediaPlayer não inicializado.");
-            return;
-        }
-
-        long startMs = (long) mediaPlayer.getStartTime().toMillis();
-
-        Duration stopDuration = mediaPlayer.getStopTime();
-        long stopMs;
-        if (stopDuration == null || stopDuration.isUnknown() || stopDuration.toMillis() <= 0) {
-            if (mediaPlayer.getMedia() != null && mediaPlayer.getMedia().getDuration() != null) {
-                stopMs = (long) mediaPlayer.getMedia().getDuration().toMillis();
-            } else {
-                LOGGER.warning("Stop time desconhecido e duração da mídia indisponível.");
-                return;
-            }
-        } else {
-            stopMs = (long) stopDuration.toMillis();
-        }
-
-        if (stopMs <= startMs) {
-            LOGGER.warning("Stop time é menor ou igual ao start time. Nada a cortar.");
-            return;
-        }
-
-        File inFile = new File(currentFilePath);
-        if (!inFile.exists()){
-            LOGGER.warning("Arquivo de entrada não existe: " + currentFilePath);
-            return;
-        }
-
-        String parent = inFile.getParent();
-        String name = inFile.getName();
-        String baseName = name;
-        int dot = name.lastIndexOf('.');
-        if (dot > 0) baseName = name.substring(0, dot);
-        String outName = baseName + "-trimmed-" + startMs + "-" + stopMs + ".mp4";
-        String outPath = (parent != null ? parent + File.separator : "") + outName;
-
-        LOGGER.info("Iniciando trim: " + currentFilePath + " -> " + outPath + " (" + startMs + " ms -> " + stopMs + " ms)");
-
-        // Executa o processo de trimming em uma thread de fundo para não bloquear a UI
-        new Thread(() -> {
-            try (FFmpegFrameGrabber grabber = new FFmpegFrameGrabber(currentFilePath)) {
-                grabber.start();
-                grabber.setTimestamp(startMs * 1000);
-
-                int imageWidth = grabber.getImageWidth();
-                int imageHeight = grabber.getImageHeight();
-                double frameRate = grabber.getFrameRate() > 0 ? grabber.getFrameRate() : 30.0;
-                int audioChannels = grabber.getAudioChannels();
-                int sampleRate = grabber.getSampleRate();
-
-                int videoBitrateUser = (int) (videoBitrateSlider.getValue() * 10000000);
-                int videoBitrate = videoBitrateUser > 0 ? videoBitrateUser : grabber.getVideoBitrate();
-                System.out.println("Bitrate do vídeo user: "+ videoBitrateUser);
-                System.out.println("Bitrate do vídeo final: "+ videoBitrate);
-
-                try(FFmpegFrameRecorder recorder = new FFmpegFrameRecorder(outPath, imageWidth, imageHeight, audioChannels)) {
-                    recorder.setFormat("mp4");
-                    recorder.setVideoCodec(avcodec.AV_CODEC_ID_H264);
-                    recorder.setPixelFormat(avutil.AV_PIX_FMT_YUV420P);
-                    recorder.setVideoCodecName("libx265");
-                    recorder.setVideoBitrate(videoBitrate);
-                    recorder.setVideoOption("crf", "23");
-                    recorder.setVideoOption("preset", "medium");
-                    recorder.setVideoOption("maxrate", String.valueOf(videoBitrate));
-                    recorder.setVideoOption("bufsize", String.valueOf(videoBitrate * 2));
-
-                    if (audioChannels > 0) recorder.setAudioCodecName("aac");
-                    recorder.setFrameRate(frameRate);
-                    if (sampleRate > 0) recorder.setSampleRate(sampleRate);
-                    recorder.setAudioChannels(audioChannels);
-                    recorder.start();
-
-                    long endTs = stopMs * 1000;
-                    Frame frame;
-                    while (true) {
-                        frame = grabber.grab();
-                        if (frame == null) break;
-                        long ts = grabber.getTimestamp();
-                        if (ts > endTs) break;
-                        recorder.record(frame);
-                    }
-
-                    LOGGER.info("Trim completo, arquivo gerado: " + outPath);
-                }
-            } catch (Exception ex) {
-                LOGGER.log(Level.SEVERE, "Falha ao cortar vídeo", ex);
-            }
-        }, "trim-thread").start();
-
+        new VideoTrimmer(this).trimVideo();
     }
 
     public void muteVideo(MouseEvent e){
@@ -355,7 +254,7 @@ public class VideoController {
         }
     }
 
-    @FXML private Slider volume;
+    @FXML public Slider volume;
     public void setVolume(){
         if (mediaPlayer == null) return;
         mediaPlayer.setVolume((volume.getValue() / 100));
@@ -402,77 +301,7 @@ public class VideoController {
 
     }
 
-    public void playVideo(String path){
-        File file = new File(path);
-        if(!file.exists()){
-            System.out.println("Arquivo de vídeo não encontrado: " + path);
-            return;
-        }
-
-        String source = file.toURI().toString();
-        System.out.println("Carregando mídia de: " + source);
-
-        try{
-            Media media = new Media(source);
-            mediaPlayer = new MediaPlayer(media);
-            mediaPlayer.setVolume(0.2);
-            volume.setValue(20);
-            videoHasEnded = false;
-            currentFilePath = path;
-
-            mediaPlayer.onEndOfMediaProperty().set(()->{
-                videoHasEnded = true;
-                System.out.println("Video ended");
-            });
-
-            if(mediaView != null){
-                System.out.println("mediaView encontrado. fitWidth=" + mediaView.getFitWidth() + ", fitHeight=" + mediaView.getFitHeight());
-                mediaView.setPreserveRatio(true);
-                mediaView.setSmooth(true);
-                mediaView.setVisible(true);
-
-                Platform.runLater(() -> {
-                    if (mediaView.getScene() != null && mediaView.getScene().getWindow() != null) {
-                        setupMediaViewBinding();
-                    } else {
-                        mediaView.sceneProperty().addListener((obs, oldScene, newScene) -> {
-                            if (newScene != null && newScene.getWindow() != null) {
-                                setupMediaViewBinding();
-                            }
-                        });
-                    }
-                });
-
-                mediaView.setMediaPlayer(mediaPlayer);
-            } else {
-                System.out.println("mediaView é nulo — verifique se o MediaView tem fx:id no FXML");
-            }
-
-            media.setOnError(() -> {
-                LOGGER.log(Level.SEVERE, "Erro no Media", media.getError());
-            });
-            mediaPlayer.setOnError(() -> {
-                LOGGER.log(Level.SEVERE, "Erro no MediaPlayer", mediaPlayer.getError());
-            });
-            mediaPlayer.setOnReady(() -> {
-                System.out.println("MediaPlayer pronto — duração: " + media.getDuration());
-                System.out.println("Video width=" + media.getWidth() + ", height=" + media.getHeight());
-                System.out.println("Metadados: " + media.getMetadata());
-
-                Platform.runLater(this::setProgressBar);
-            });
-            //mediaPlayer.setAutoPlay(true);
-
-            playButtonIconHandler();
-
-        } catch (MediaException me){
-            LOGGER.log(Level.SEVERE, "Falha ao criar Media", me);
-        } catch (Exception e){
-            LOGGER.log(Level.SEVERE, "Erro inesperado ao carregar o vídeo", e);
-        }
-    }
-
-    private void setupMediaViewBinding() {
+    public void setupMediaViewBinding() {
         if (mediaView == null || mediaView.getScene() == null) return;
 
         if (mediaView.fitWidthProperty().isBound()) {
