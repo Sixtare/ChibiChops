@@ -10,11 +10,18 @@ import java.awt.*;
 import java.io.IOException;
 
 public class VideoTrim extends Application {
+    public Stage encoderStage;
     @Override
     public void start(Stage stage) throws IOException {
         FXMLLoader fxmlLoader = new FXMLLoader(VideoTrim.class.getResource("video-trim.fxml"));
+        FXMLLoader fxmlLoader2 = new FXMLLoader(VideoTrim.class.getResource("encoding.fxml"));
 
         Scene scene = new Scene(fxmlLoader.load());
+
+        // Pass VideoTrim instance to controller
+        VideoController controller = fxmlLoader.getController();
+        controller.setVideoTrim(this);
+
         stage.setTitle("Video Trim Application");
         Image icon = new Image("/img/safabelha.png");
         stage.getIcons().add(icon);
@@ -25,11 +32,16 @@ public class VideoTrim extends Application {
         int usableHeight = (int) screenRect.getHeight();
         stage.setWidth(usableWidth * 0.8);
         stage.setHeight(usableHeight * 0.8);
-
         stage.setScene(scene);
         stage.show();
 
+        Scene sceneEncoder = new Scene(fxmlLoader2.load());
+        encoderStage = new Stage();
+        encoderStage.setTitle("Video Encoder");
+        encoderStage.setScene(sceneEncoder);
+
         WindowsThemeHelper.applySystemTheme(stage);
+        WindowsThemeHelper.applySystemTheme(encoderStage);
 
     }
 
