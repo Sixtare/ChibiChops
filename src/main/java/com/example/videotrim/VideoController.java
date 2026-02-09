@@ -243,7 +243,7 @@ public class VideoController {
 
     @FXML Label estimatedSize;
     public void trimVideo(){
-        new VideoTrimmer(this, videoTrim).trimVideo();
+        videoTrim.videoTrimmer.trimVideo();
     }
 
     public void muteVideo(MouseEvent e){

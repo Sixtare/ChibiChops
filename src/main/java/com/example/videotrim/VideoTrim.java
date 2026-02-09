@@ -11,6 +11,8 @@ import java.io.IOException;
 
 public class VideoTrim extends Application {
     public Stage encoderStage;
+    public VideoTrimmer videoTrimmer;
+
     @Override
     public void start(Stage stage) throws IOException {
         FXMLLoader fxmlLoader = new FXMLLoader(VideoTrim.class.getResource("video-trim.fxml"));
@@ -21,6 +23,10 @@ public class VideoTrim extends Application {
         // Pass VideoTrim instance to controller
         VideoController controller = fxmlLoader.getController();
         controller.setVideoTrim(this);
+
+        // Create VideoTrimmer and set as controller for encoding.fxml
+        videoTrimmer = new VideoTrimmer(controller, this);
+        fxmlLoader2.setController(videoTrimmer);
 
         stage.setTitle("Video Trim Application");
         Image icon = new Image("/img/safabelha.png");

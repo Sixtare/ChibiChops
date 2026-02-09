@@ -102,15 +102,45 @@ public class VideoTrimmer {
                     recorder.setAudioChannels(audioChannels);
                     recorder.start();
 
+                    long startTs = startMs * 1000;
                     long endTs = stopMs * 1000;
+                    long totalDuration = endTs - startTs;
+
+                    // Reset progress bar to 0
+                    javafx.application.Platform.runLater(() -> {
+                        if (encodingProgress != null) {
+                            encodingProgress.setProgress(0);
+                        }
+                    });
+
                     Frame frame;
+                    int frameCount = 0;
                     while (true) {
                         frame = grabber.grab();
                         if (frame == null) break;
                         long ts = grabber.getTimestamp();
                         if (ts > endTs) break;
                         recorder.record(frame);
+
+                        frameCount++;
+                        // Update progress every 10 frames to avoid too many UI updates
+                        if (frameCount % 10 == 0) {
+                            long currentProgress = ts - startTs;
+                            double progress = Math.min(1.0, (double) currentProgress / totalDuration);
+                            javafx.application.Platform.runLater(() -> {
+                                if (encodingProgress != null) {
+                                    encodingProgress.setProgress(progress);
+                                }
+                            });
+                        }
                     }
+
+                    // Set to 100% when complete
+                    javafx.application.Platform.runLater(() -> {
+                        if (encodingProgress != null) {
+                            encodingProgress.setProgress(1.0);
+                        }
+                    });
 
                     LOGGER.info("Trim completo, arquivo gerado: " + outPath);
 
