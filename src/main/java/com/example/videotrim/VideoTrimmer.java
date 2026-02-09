@@ -1,5 +1,7 @@
 package com.example.videotrim;
 
+import javafx.fxml.FXML;
+import javafx.scene.control.ProgressBar;
 import javafx.util.Duration;
 import org.bytedeco.ffmpeg.global.avcodec;
 import org.bytedeco.ffmpeg.global.avutil;
@@ -14,12 +16,16 @@ import java.util.logging.Logger;
 public class VideoTrimmer {
     public static final Logger LOGGER = Logger.getLogger(VideoTrimmer.class.getName());
     private final VideoController videoController;
+    private final VideoTrim videoTrim;
 
-    public VideoTrimmer(VideoController videoController) {
+    public VideoTrimmer(VideoController videoController, VideoTrim videoTrim) {
         this.videoController = videoController;
+        this.videoTrim = videoTrim;
     }
-
+    @FXML private ProgressBar encodingProgress;
     public void trimVideo() {
+        videoTrim.encoderStage.show();
+
         if (videoController.currentFilePath == null || videoController.currentFilePath.isEmpty()) {
             LOGGER.warning("Nenhum vídeo carregado para trimar.");
             return;
@@ -77,7 +83,7 @@ public class VideoTrimmer {
                 int audioChannels = grabber.getAudioChannels();
                 int sampleRate = grabber.getSampleRate();
 
-                int videoBitrateUser = (int) (videoController.videoBitrateSlider.getValue() * 10000000);
+                int videoBitrateUser = (int) (videoController.videoBitrateSlider.getValue() * 1000000);
                 int videoBitrate = videoBitrateUser > 0 ? videoBitrateUser : grabber.getVideoBitrate();
                 System.out.println("Bitrate do vídeo user: " + videoBitrateUser);
                 System.out.println("Bitrate do vídeo final: " + videoBitrate);
@@ -86,12 +92,9 @@ public class VideoTrimmer {
                     recorder.setFormat("mp4");
                     recorder.setVideoCodec(avcodec.AV_CODEC_ID_H264);
                     recorder.setPixelFormat(avutil.AV_PIX_FMT_YUV420P);
-                    recorder.setVideoCodecName("libx265");
+                    recorder.setVideoCodecName("libx264");
                     recorder.setVideoBitrate(videoBitrate);
-                    recorder.setVideoOption("crf", "23");
                     recorder.setVideoOption("preset", "medium");
-                    recorder.setVideoOption("maxrate", String.valueOf(videoBitrate));
-                    recorder.setVideoOption("bufsize", String.valueOf(videoBitrate * 2));
 
                     if (audioChannels > 0) recorder.setAudioCodecName("aac");
                     recorder.setFrameRate(frameRate);
@@ -110,9 +113,18 @@ public class VideoTrimmer {
                     }
 
                     LOGGER.info("Trim completo, arquivo gerado: " + outPath);
+
+                    // Fecha a janela de progresso na thread do JavaFX
+                    javafx.application.Platform.runLater(() -> {
+                        videoTrim.encoderStage.close();
+                    });
                 }
             } catch (Exception ex) {
                 LOGGER.log(Level.SEVERE, "Falha ao cortar vídeo", ex);
+                // Fecha a janela mesmo em caso de erro
+                javafx.application.Platform.runLater(() -> {
+                    videoTrim.encoderStage.close();
+                });
             }
         }, "trim-thread").start();
     }

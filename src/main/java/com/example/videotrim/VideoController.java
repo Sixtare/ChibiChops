@@ -22,9 +22,14 @@ public class VideoController {
 
     public MediaPlayer mediaPlayer;
     public String currentFilePath;
+    private VideoTrim videoTrim;
 
     public static final Logger LOGGER = Logger.getLogger(VideoController.class.getName());
     public boolean videoHasEnded;
+
+    public void setVideoTrim(VideoTrim videoTrim) {
+        this.videoTrim = videoTrim;
+    }
 
     @FXML public MediaView mediaView;
     @FXML private Button playButton;
@@ -238,7 +243,7 @@ public class VideoController {
 
     @FXML Label estimatedSize;
     public void trimVideo(){
-        new VideoTrimmer(this).trimVideo();
+        new VideoTrimmer(this, videoTrim).trimVideo();
     }
 
     public void muteVideo(MouseEvent e){
