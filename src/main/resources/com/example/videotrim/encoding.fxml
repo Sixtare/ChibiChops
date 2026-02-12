@@ -4,9 +4,9 @@
 <?import javafx.scene.control.ProgressBar?>
 <?import javafx.scene.layout.AnchorPane?>
 
-<AnchorPane maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="126.0" prefWidth="358.0" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1">
+<AnchorPane maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="126.0" prefWidth="358.0" style="-fx-background-color: #1a1a1a;" stylesheets="@../../../styles/modern-ui.css" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1">
    <children>
-      <ProgressBar fx:id="encodingProgress" layoutX="22.0" layoutY="67.0" prefHeight="27.0" prefWidth="314.0" progress="0.0" />
-      <Label alignment="CENTER" layoutX="79.0" layoutY="33.0" prefHeight="17.0" prefWidth="200.0" text="Encoding video" />
+      <ProgressBar fx:id="encodingProgress" layoutX="22.0" layoutY="67.0" prefHeight="27.0" prefWidth="314.0" progress="0.0" styleClass="custom-progress-bar" />
+      <Label alignment="CENTER" layoutX="79.0" layoutY="33.0" prefHeight="17.0" prefWidth="200.0" text="Encoding video" style="-fx-text-fill: #ecf0f1; -fx-font-size: 14px; -fx-font-weight: bold;" />
    </children>
 </AnchorPane>

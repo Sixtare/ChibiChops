@@ -46,7 +46,7 @@
 
 /* ===== BUTTONS ===== */
 .primary-button {
-    -fx-background-color: linear-gradient(to bottom, #4a90e2, #357abd);
+    -fx-background-color: linear-gradient(to bottom, #9b59b6, #8e44ad);
     -fx-text-fill: white;
     -fx-font-weight: bold;
     -fx-font-size: 14px;
@@ -58,17 +58,17 @@
 }
 
 .primary-button:hover {
-    -fx-background-color: linear-gradient(to bottom, #5ba0f2, #4a90e2);
+    -fx-background-color: linear-gradient(to bottom, #af6dc5, #9b59b6);
     -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.4), 5, 0, 0, 2);
 }
 
 .primary-button:pressed {
-    -fx-background-color: linear-gradient(to bottom, #357abd, #2a5f8a);
+    -fx-background-color: linear-gradient(to bottom, #8e44ad, #7d3c98);
     -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.2), 2, 0, 0, 0);
 }
 
 .play-button {
-    -fx-background-color: linear-gradient(to bottom, #27ae60, #229954);
+    -fx-background-color: linear-gradient(to bottom, #9b59b6, #8e44ad);
     -fx-text-fill: white;
     -fx-font-weight: bold;
     -fx-background-radius: 50%;
@@ -82,21 +82,21 @@
 }
 
 .play-button:hover {
-    -fx-background-color: linear-gradient(to bottom, #2ecc71, #27ae60);
+    -fx-background-color: linear-gradient(to bottom, #af6dc5, #9b59b6);
     -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.4), 7, 0, 0, 3);
     -fx-scale-x: 1.1;
     -fx-scale-y: 1.1;
 }
 
 .play-button:pressed {
-    -fx-background-color: linear-gradient(to bottom, #229954, #1e7e34);
+    -fx-background-color: linear-gradient(to bottom, #8e44ad, #7d3c98);
     -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.2), 3, 0, 0, 1);
     -fx-scale-x: 0.95;
     -fx-scale-y: 0.95;
 }
 
 .trim-button {
-    -fx-background-color: linear-gradient(to bottom, #e74c3c, #c0392b);
+    -fx-background-color: linear-gradient(to bottom, #9b59b6, #8e44ad);
     -fx-text-fill: white;
     -fx-font-weight: bold;
     -fx-background-radius: 8;
@@ -107,18 +107,18 @@
 }
 
 .trim-button:hover {
-    -fx-background-color: linear-gradient(to bottom, #ec7063, #e74c3c);
+    -fx-background-color: linear-gradient(to bottom, #af6dc5, #9b59b6);
     -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.4), 5, 0, 0, 2);
 }
 
 .trim-button:pressed {
-    -fx-background-color: linear-gradient(to bottom, #c0392b, #a93226);
+    -fx-background-color: linear-gradient(to bottom, #8e44ad, #7d3c98);
     -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.2), 2, 0, 0, 0);
 }
 
 /* ===== PROGRESS BAR ===== */
 .custom-progress-bar {
-    -fx-accent: #4a90e2;
+    -fx-accent: #9b59b6;
     -fx-background-color: #1a1a1a;
     -fx-background-radius: 4;
     -fx-border-radius: 4;
@@ -129,7 +129,7 @@
 }
 
 .custom-progress-bar .bar {
-    -fx-background-color: #4a90e2;
+    -fx-background-color: #9b59b6;
     -fx-background-radius: 2;
     -fx-border-radius: 2;
     -fx-background-insets: 0;
@@ -152,10 +152,10 @@
 }
 
 .trim-slider-start .thumb {
-    -fx-background-color: linear-gradient(to bottom, #f39c12, #e67e22);
+    -fx-background-color: linear-gradient(to bottom, #9b59b6, #8e44ad);
     -fx-background-radius: 8;
     -fx-border-radius: 8;
-    -fx-border-color: #d68910;
+    -fx-border-color: #7d3c98;
     -fx-border-width: 2;
     -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.4), 3, 0, 0, 1);
     -fx-pref-width: 16;
@@ -163,10 +163,10 @@
 }
 
 .trim-slider-end .thumb {
-    -fx-background-color: linear-gradient(to bottom, #e74c3c, #c0392b);
+    -fx-background-color: linear-gradient(to bottom, #9b59b6, #8e44ad);
     -fx-background-radius: 8;
     -fx-border-radius: 8;
-    -fx-border-color: #a93226;
+    -fx-border-color: #7d3c98;
     -fx-border-width: 2;
     -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.4), 3, 0, 0, 1);
     -fx-pref-width: 16;
@@ -311,10 +311,10 @@
 }
 
 .bitrate-slider .thumb {
-    -fx-background-color: linear-gradient(to bottom, #f39c12, #e67e22);
+    -fx-background-color: linear-gradient(to bottom, #9b59b6, #8e44ad);
     -fx-background-radius: 8;
     -fx-border-radius: 8;
-    -fx-border-color: #d68910;
+    -fx-border-color: #7d3c98;
     -fx-border-width: 2;
     -fx-pref-width: 16;
     -fx-pref-height: 16;

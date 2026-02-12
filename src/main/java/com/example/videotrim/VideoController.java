@@ -107,16 +107,14 @@ public class VideoController {
 
         try (FFmpegFrameGrabber grabber = new FFmpegFrameGrabber(filePath)){
             grabber.start();
-            int videoBitrate = grabber.getVideoBitrate() / 10000000; // em Mbps
-            double scale = Math.pow(10, 2);
-            double originalBitrateRounded = Math.round(videoBitrate * scale) / scale;
+            double videoBitrate = grabber.getVideoBitrate() / 10000000f; // em Mbps
             System.out.println("Bitrate" + videoBitrate);
 
-            videoBitrateSlider.setMax(originalBitrateRounded);
-            videoBitrateSlider.setValue(originalBitrateRounded);
+            videoBitrateSlider.setMax(videoBitrate);
+            videoBitrateSlider.setValue(videoBitrate);
 
             SpinnerValueFactory<Double> possibleValues =
-                    new SpinnerValueFactory.DoubleSpinnerValueFactory(0, originalBitrateRounded, originalBitrateRounded);
+                    new SpinnerValueFactory.DoubleSpinnerValueFactory(0, videoBitrate, videoBitrate);
             videoBitrateSpinner.setValueFactory(possibleValues);
 
             videoBitrateSpinner.valueProperty().addListener((obs, oldValue, newValue) -> {;
