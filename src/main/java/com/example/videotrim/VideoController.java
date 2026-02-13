@@ -1,6 +1,8 @@
 package com.example.videotrim;
 
 import javafx.beans.value.ChangeListener;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import java.io.File;
 import javafx.scene.control.*;
@@ -77,7 +79,7 @@ public class VideoController {
         FileChooser fileChooser = new FileChooser();
         fileChooser.setTitle("Select Video File");
         fileChooser.getExtensionFilters().add(new ExtensionFilter("Video Files", "*.mp4"));
-        fileChooser.setInitialDirectory(new File("C:\\Users\\Six\\Desktop"));
+        fileChooser.setInitialDirectory(new File(System.getProperty("user.home") + "\\Desktop"));
 
         File selectedFile = fileChooser.showOpenDialog(Window.getWindows().getFirst());
 
@@ -321,6 +323,71 @@ public class VideoController {
         mediaView.fitHeightProperty().bind(availableHeight);
 
         System.out.println("MediaView binding configurado - Width: " + availableWidth.get() + ", Height: " + availableHeight.get());
+    }
+
+    public void testing(){
+        videoTrim.videoTrimmer.getSettings();
+    }
+
+    @FXML public ComboBox<String> encoderComboBox;
+
+    public void setupEncoderChoiceBox(){
+        ObservableList<String> items = FXCollections.observableArrayList(
+                "Original (copy)",
+                "H.265 (libx265)",
+                "NVENC (hevc_nvenc)",
+                "AMF (hevc_amf)",
+                "QSV (hevc_qsv)"
+        );
+        encoderComboBox.setItems(items);
+        encoderComboBox.getSelectionModel().selectFirst();
+
+        // Cell factory para a lista dropdown
+        encoderComboBox.setCellFactory(listView -> new ListCell<String>() {
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+
+                if (empty || item == null) {
+                    setText(null);
+                    setTooltip(null);
+                } else {
+                    setText(item);
+                    setTooltip(new Tooltip(getTooltipText(item))); // Cria nova tooltip para cada célula
+                }
+            }
+        });
+        encoderComboBox.setButtonCell(new ListCell<String>() {
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+
+                if (empty || item == null) {
+                    setText(null);
+                    setTooltip(null);
+                } else {
+                    setText(item);
+                    encoderComboBox.setTooltip(new Tooltip(getTooltipText(item))); // Tooltip para o item selecionado
+                }
+            }
+        });
+    }
+
+    private String getTooltipText(String item) {
+        switch (item) {
+            case "Original (copy)":
+                return "Copies the stream without re-encoding. Fastest, maintains original quality.";
+            case "H.265 (libx265)":
+                return "Software H.265/HEVC codec. High compression, slow encoding, works on any PC.";
+            case "NVENC (hevc_nvenc)":
+                return "NVIDIA hardware encoder. Fast, lower compression, requires NVIDIA GTX 900+ graphics card.";
+            case "AMF (hevc_amf)":
+                return "AMD hardware encoder. Fast, lower compression, requires AMD Radeon RX 400+ graphics card.";
+            case "QSV (hevc_qsv)":
+                return "Intel Quick Sync hardware encoder. Fast, lower compression, requires Intel CPU with iGPU.";
+            default:
+                return "";
+        }
     }
 
     private void progressBarColor(){

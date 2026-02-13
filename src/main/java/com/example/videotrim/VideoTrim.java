@@ -29,7 +29,7 @@ public class VideoTrim extends Application {
         fxmlLoader2.setController(videoTrimmer);
 
         stage.setTitle("Video Trim Application");
-        Image icon = new Image("/img/safabelha.png");
+        Image icon = new Image("img/ewajis_icon_zoomed_256.png");
         stage.getIcons().add(icon);
 
         GraphicsEnvironment ge = GraphicsEnvironment.getLocalGraphicsEnvironment();
@@ -48,6 +48,8 @@ public class VideoTrim extends Application {
 
         WindowsThemeHelper.applySystemTheme(stage);
         WindowsThemeHelper.applySystemTheme(encoderStage);
+
+        controller.setupEncoderChoiceBox();
 
     }
 

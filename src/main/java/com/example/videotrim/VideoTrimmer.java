@@ -23,6 +23,7 @@ public class VideoTrimmer {
     public static final Logger LOGGER = Logger.getLogger(VideoTrimmer.class.getName());
     private final VideoController videoController;
     private final VideoTrim videoTrim;
+    private boolean reencode;
 
     public VideoTrimmer(VideoController videoController, VideoTrim videoTrim) {
         this.videoController = videoController;
@@ -69,9 +70,10 @@ public class VideoTrimmer {
         String parent = inFile.getParent();
         String name = inFile.getName();
         String baseName = name;
+        String encoderName = videoController.encoderComboBox.getValue();
         int dot = name.lastIndexOf('.');
         if (dot > 0) baseName = name.substring(0, dot);
-        String outName = baseName + "-trimmed-" + startMs + "-" + stopMs + ".mp4";
+        String outName = baseName + "-trimmed-" + startMs + "-" + stopMs + "-" + encoderName + ".mp4";
         String outPath = (parent != null ? parent + File.separator : "") + outName;
 
         LOGGER.info("Iniciando trim: " + videoController.currentFilePath + " -> " + outPath + " (" + startMs + " ms -> " + stopMs + " ms)");
@@ -80,22 +82,117 @@ public class VideoTrimmer {
         double videoBitrateUser = videoController.videoBitrateSlider.getValue() * 10000000;
         double videoBitrateMax = videoController.videoBitrateSlider.getMax() * 10000000;
 
-        if (videoBitrateUser ==  videoBitrateMax){
-            try {
-                splitVideoWithoutReencoding(inFile.getPath(), outPath, startMs / 1000.0, stopMs / 1000.0);
+        new Thread(() -> {
+            try{
+                splitFfmpeg(inFile.getPath(), outPath, startMs / 1000.0, stopMs / 1000.0);
             } catch (IOException e) {
-                throw new RuntimeException(e);
+                System.out.println("Erro ao cortar");
             }
-            return;
+        }, "split-thread").start();
+
+
+        //videoTrim.encoderStage.show();
+
+    }
+    public void splitFfmpeg(String inputPath, String outputPath,
+                                            double startTime, double endTime) throws IOException {
+        String startFormat = String.format("%02d:%02d", (int)startTime / 60, (int)startTime % 60);
+        String endFormat = String.format("%02d:%02d", (int)endTime / 60, (int)endTime % 60);
+
+        String[] encoderSettings = getSettings();
+        String encoder = encoderSettings[0];
+        String qualitySettings = encoderSettings[1];
+
+        System.out.println(encoder);
+
+        List<String> command = new ArrayList<>();
+        command.add("ffmpeg");
+        command.add("-ss");
+        command.add(startFormat);
+        command.add("-to");
+        command.add(endFormat);
+        command.add("-i");
+        command.add(inputPath);
+        if (reencode) {
+            command.add("-c:v");
+            command.add(encoder);
+            command.add(qualitySettings);
+            command.add("23");
+            command.add("-vtag");
+            command.add("hvc1");
+            command.add("-c:a");
+            command.add("copy");
+        }else {
+            command.add("-c");
+            command.add("copy");
+            command.add("-avoid_negative_ts");
+            command.add("1");
         }
 
-        videoTrim.encoderStage.show();
+        command.add(outputPath);
 
-        // Executa o processo de trimming em uma thread de fundo para não bloquear a UI
+        ProcessBuilder pb = new ProcessBuilder(command);
+        pb.redirectErrorStream(true);
+
+        Process process = pb.start();
+
+        // Read output to prevent blocking
+        try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(process.getInputStream()))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                System.out.println(line);
+            }
+        }
+
+        try{
+            int exitCode = process.waitFor();
+            if (exitCode != 0) {
+                throw new RuntimeException("FFmpeg process failed with exit code: " + exitCode);
+            }
+        } catch(InterruptedException e){
+            Thread.currentThread().interrupt();
+            throw new RuntimeException("Process was interrupted", e);
+        }
+    }
+
+    public String[] getSettings(){
+        String encoderBoxValue = videoController.encoderComboBox.getValue();
+        reencode = !encoderBoxValue.equals("Original (copy)");
+
+        String encoder;
+        String qualitySettings;
+        switch (encoderBoxValue) {
+            case "H.265 (libx265)":
+                encoder = "libx265";
+                qualitySettings = "-crf";
+                break;
+            case "NVENC (hevc_nvenc)":
+                encoder = "hevc_nvenc";
+                qualitySettings = "-qp";
+                break;
+            case "AMF (hevc_amf)":
+                encoder = "hevc_amf";
+                qualitySettings = "-qp";
+                break;
+            case "QSV (hevc_qsv)":
+                encoder = "hevc_qsv";
+                qualitySettings = "-global_quality";
+                break;
+            default:
+                encoder = "copy";
+                qualitySettings = "-avoid_negative_ts";
+                break;
+        }
+        return new String[]{encoder, qualitySettings};
+    }
+
+    public void oldVideoTrim(String inputPath, String outputPath,
+                             double startTime, double endTime) {
         new Thread(() -> {
             try (FFmpegFrameGrabber grabber = new FFmpegFrameGrabber(videoController.currentFilePath)) {
                 grabber.start();
-                grabber.setTimestamp(startMs * 1000);
+                grabber.setTimestamp((long)startTime * 1000);
 
                 int imageWidth = grabber.getImageWidth();
                 int imageHeight = grabber.getImageHeight();
@@ -108,9 +205,9 @@ public class VideoTrimmer {
 //                System.out.println("Bitrate máximo do slider: " + videoBitrateMax);
 //                System.out.println("Bitrate do vídeo final: " + videoBitrate);
 
-                System.out.printf("Start time: %.2f s, Stop time: %.2f s%n", startMs / 1000.0, stopMs / 1000.0);
+                System.out.printf("Start time: %.2f s, Stop time: %.2f s%n", startTime / 1000.0, endTime / 1000.0);
 
-                try (FFmpegFrameRecorder recorder = new FFmpegFrameRecorder(outPath, imageWidth, imageHeight, audioChannels)) {
+                try (FFmpegFrameRecorder recorder = new FFmpegFrameRecorder(outputPath, imageWidth, imageHeight, audioChannels)) {
                     recorder.setFormat("mp4");
                     recorder.setVideoCodec(avcodec.AV_CODEC_ID_H264);
                     recorder.setPixelFormat(avutil.AV_PIX_FMT_YUV420P);
@@ -124,8 +221,8 @@ public class VideoTrimmer {
                     recorder.setAudioChannels(audioChannels);
                     recorder.start();
 
-                    long startTs = startMs * 1000;
-                    long endTs = stopMs * 1000;
+                    long startTs = (long)startTime * 1000;
+                    long endTs = (long)endTime * 1000;
                     long totalDuration = endTs - startTs;
 
                     // Reset progress bar to 0
@@ -164,7 +261,7 @@ public class VideoTrimmer {
                         }
                     });
 
-                    LOGGER.info("Trim completo, arquivo gerado: " + outPath);
+                    LOGGER.info("Trim completo, arquivo gerado: " + outputPath);
 
                     // Fecha a janela de progresso na thread do JavaFX
                     Platform.runLater(() -> {
@@ -179,49 +276,6 @@ public class VideoTrimmer {
                 });
             }
         }, "trim-thread").start();
-    }
-    public void splitVideoWithoutReencoding(String inputPath, String outputPath,
-                                            double startTime, double endTime) throws IOException {
-        String startFormat = String.format(String.format("%02d:%02d", (int)startTime / 60, (int)startTime % 60));
-        String endFormat = String.format(String.format("%02d:%02d", (int)endTime / 60, (int)endTime % 60));
-
-        List<String> command = new ArrayList<>();
-        command.add("ffmpeg");
-        command.add("-i");
-        command.add(inputPath);
-        command.add("-ss");
-        command.add(startFormat);
-        command.add("-to");
-        command.add(endFormat);
-        command.add("-c");
-        command.add("copy"); // Stream copy - no re-encoding
-        command.add("-avoid_negative_ts");
-        command.add("1");
-        command.add(outputPath);
-
-        ProcessBuilder pb = new ProcessBuilder(command);
-        pb.redirectErrorStream(true);
-
-        Process process = pb.start();
-
-        // Read output to prevent blocking
-        try (BufferedReader reader = new BufferedReader(
-                new InputStreamReader(process.getInputStream()))) {
-            String line;
-            while ((line = reader.readLine()) != null) {
-                System.out.println(line);
-            }
-        }
-
-        try{
-            int exitCode = process.waitFor();
-            if (exitCode != 0) {
-                throw new RuntimeException("FFmpeg process failed with exit code: " + exitCode);
-            }
-        } catch(InterruptedException e){
-            Thread.currentThread().interrupt();
-            throw new RuntimeException("Process was interrupted", e);
-        }
     }
 }
 
