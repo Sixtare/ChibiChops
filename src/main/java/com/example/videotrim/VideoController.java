@@ -9,8 +9,10 @@ import javafx.scene.control.*;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.Pane;
+import javafx.scene.layout.StackPane;
 import javafx.scene.media.MediaPlayer;
 import javafx.scene.media.MediaView;
+import javafx.scene.Cursor;
 import javafx.beans.binding.DoubleBinding;
 import javafx.stage.FileChooser;
 import javafx.stage.FileChooser.ExtensionFilter;
@@ -35,9 +37,23 @@ public class VideoController {
 
     @FXML public MediaView mediaView;
     @FXML private Button playButton;
+    @FXML private StackPane videoContainer;
 
+    public void updateCursorOnHover(MouseEvent event) {
+        if (videoContainer == null) return;
+        
+        if (mediaPlayer == null) {
+            videoContainer.setCursor(Cursor.HAND);
+        } else {
+            videoContainer.setCursor(Cursor.DEFAULT);
+        }
+    }
+    
     public void play(){
-        if (mediaPlayer == null) return;
+        if (mediaPlayer == null) {
+            fileSelect();
+            return;
+        }
         System.out.println(mediaPlayer.getStatus());
         if (videoHasEnded) {
             mediaPlayer.seek(new Duration(mediaPlayer.getStartTime().toMillis()));
