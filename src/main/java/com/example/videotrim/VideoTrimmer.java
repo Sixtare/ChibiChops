@@ -1,22 +1,15 @@
 package com.example.videotrim;
 
-import javafx.application.Platform;
+
 import javafx.fxml.FXML;
 import javafx.scene.control.ProgressBar;
 import javafx.util.Duration;
-import org.bytedeco.ffmpeg.global.avcodec;
-import org.bytedeco.ffmpeg.global.avutil;
-import org.bytedeco.javacv.FFmpegFrameGrabber;
-import org.bytedeco.javacv.FFmpegFrameRecorder;
-import org.bytedeco.javacv.Frame;
-
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.logging.Level;
 import java.util.logging.Logger;
 
 public class VideoTrimmer {
@@ -187,95 +180,5 @@ public class VideoTrimmer {
         return new String[]{encoder, qualitySettings};
     }
 
-    public void oldVideoTrim(String inputPath, String outputPath,
-                             double startTime, double endTime) {
-        new Thread(() -> {
-            try (FFmpegFrameGrabber grabber = new FFmpegFrameGrabber(videoController.currentFilePath)) {
-                grabber.start();
-                grabber.setTimestamp((long)startTime * 1000);
-
-                int imageWidth = grabber.getImageWidth();
-                int imageHeight = grabber.getImageHeight();
-                double frameRate = grabber.getFrameRate() > 0 ? grabber.getFrameRate() : 30.0;
-                int audioChannels = grabber.getAudioChannels();
-                int sampleRate = grabber.getSampleRate();
-                int videoBitrate =  grabber.getVideoBitrate();
-
-//                System.out.println("Bitrate do user:" + videoBitrateUser);
-//                System.out.println("Bitrate máximo do slider: " + videoBitrateMax);
-//                System.out.println("Bitrate do vídeo final: " + videoBitrate);
-
-                System.out.printf("Start time: %.2f s, Stop time: %.2f s%n", startTime / 1000.0, endTime / 1000.0);
-
-                try (FFmpegFrameRecorder recorder = new FFmpegFrameRecorder(outputPath, imageWidth, imageHeight, audioChannels)) {
-                    recorder.setFormat("mp4");
-                    recorder.setVideoCodec(avcodec.AV_CODEC_ID_H264);
-                    recorder.setPixelFormat(avutil.AV_PIX_FMT_YUV420P);
-                    recorder.setVideoCodecName("libx264");
-                    recorder.setVideoBitrate(videoBitrate);
-                    recorder.setVideoOption("preset", "medium");
-
-                    if (audioChannels > 0) recorder.setAudioCodecName("aac");
-                    recorder.setFrameRate(frameRate);
-                    if (sampleRate > 0) recorder.setSampleRate(sampleRate);
-                    recorder.setAudioChannels(audioChannels);
-                    recorder.start();
-
-                    long startTs = (long)startTime * 1000;
-                    long endTs = (long)endTime * 1000;
-                    long totalDuration = endTs - startTs;
-
-                    // Reset progress bar to 0
-                    Platform.runLater(() -> {
-                        if (encodingProgress != null) {
-                            encodingProgress.setProgress(0);
-                        }
-                    });
-
-                    Frame frame;
-                    int frameCount = 0;
-                    while (true) {
-                        frame = grabber.grab();
-                        if (frame == null) break;
-                        long ts = grabber.getTimestamp();
-                        if (ts > endTs) break;
-                        recorder.record(frame);
-
-                        frameCount++;
-                        // Update progress every 10 frames to avoid too many UI updates
-                        if (frameCount % 10 == 0) {
-                            long currentProgress = ts - startTs;
-                            double progress = Math.min(1.0, (double) currentProgress / totalDuration);
-                            Platform.runLater(() -> {
-                                if (encodingProgress != null) {
-                                    encodingProgress.setProgress(progress);
-                                }
-                            });
-                        }
-                    }
-
-                    // Set to 100% when complete
-                    Platform.runLater(() -> {
-                        if (encodingProgress != null) {
-                            encodingProgress.setProgress(1.0);
-                        }
-                    });
-
-                    LOGGER.info("Trim completo, arquivo gerado: " + outputPath);
-
-                    // Fecha a janela de progresso na thread do JavaFX
-                    Platform.runLater(() -> {
-                        videoTrim.encoderStage.close();
-                    });
-                }
-            } catch (Exception ex) {
-                LOGGER.log(Level.SEVERE, "Falha ao cortar vídeo", ex);
-                // Fecha a janela mesmo em caso de erro
-                Platform.runLater(() -> {
-                    videoTrim.encoderStage.close();
-                });
-            }
-        }, "trim-thread").start();
-    }
 }
 

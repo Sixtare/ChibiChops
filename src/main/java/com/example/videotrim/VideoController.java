@@ -18,8 +18,10 @@ import javafx.stage.FileChooser;
 import javafx.stage.FileChooser.ExtensionFilter;
 import javafx.stage.Window;
 import javafx.util.Duration;
-import org.bytedeco.javacv.FFmpegFrameGrabber;
-import java.util.logging.Level;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.logging.Logger;
 
 public class VideoController {
@@ -27,6 +29,7 @@ public class VideoController {
     public MediaPlayer mediaPlayer;
     public String currentFilePath;
     private VideoTrim videoTrim;
+    private int videoBitrate;
 
     public static final Logger LOGGER = Logger.getLogger(VideoController.class.getName());
     public boolean videoHasEnded;
@@ -51,7 +54,6 @@ public class VideoController {
     
     public void play(){
         if (mediaPlayer == null) {
-            fileSelect();
             return;
         }
         System.out.println(mediaPlayer.getStatus());
@@ -104,7 +106,8 @@ public class VideoController {
             String filePath = selectedFile.getPath();
 
             setupControls(selectedFile);
-            //playVideo(filePath);
+            getVideoBitrate(filePath);
+
             new VideoPlayer(this).playVideo(filePath);
             setPoints();
 
@@ -123,40 +126,61 @@ public class VideoController {
 
         videoHasEnded = false;
 
-        try (FFmpegFrameGrabber grabber = new FFmpegFrameGrabber(filePath)){
-            grabber.start();
-            double videoBitrate = grabber.getVideoBitrate() / 10000000f; // em Mbps
-            System.out.println("Bitrate" + videoBitrate);
-
-            videoBitrateSlider.setMax(videoBitrate);
-            videoBitrateSlider.setValue(videoBitrate);
-
-            SpinnerValueFactory<Double> possibleValues =
-                    new SpinnerValueFactory.DoubleSpinnerValueFactory(0, videoBitrate, videoBitrate);
-            videoBitrateSpinner.setValueFactory(possibleValues);
-
-            videoBitrateSpinner.valueProperty().addListener((obs, oldValue, newValue) -> {;
-                videoBitrateSlider.setValue(newValue);
-            });
-
-            videoBitrateSlider.valueProperty().addListener((obs, oldValue, newValue) -> {;
-                videoBitrateSpinner.getValueFactory().setValue((double) newValue);
-
-                estimatedSizeCalculation();
-            });
-            grabber.stop();
-
-        } catch (Exception e){
-            LOGGER.log(Level.SEVERE, "Erro ao resetar controles", e);
-        }
-
     }
 
+    private void getVideoBitrate(String filePath) {
+        List<String> command = new ArrayList<>();
+        command.add("ffprobe");
+        command.add("-v");
+        command.add("error");
+        command.add("-select_streams");
+        command.add("v:0");
+        command.add("-show_entries");
+        command.add("stream=bit_rate");
+        command.add("-of");
+        command.add("default=noprint_wrappers=1:nokey=1");
+        command.add(filePath);
+
+        ProcessBuilder pb = new ProcessBuilder(command);
+        pb.redirectErrorStream(true);
+        try{
+            Process process = pb.start();
+                try (java.io.BufferedReader reader = new java.io.BufferedReader(
+                        new java.io.InputStreamReader(process.getInputStream()))) {
+
+                    String line = reader.readLine();
+                    if (line != null && !line.isEmpty()) {
+                        try {
+                            videoBitrate = Integer.parseInt(line.trim());
+                            System.out.println("Video bitrate: " + videoBitrate + " bps");
+                        } catch (NumberFormatException e) {
+                            System.out.println("Could not parse bitrate: " + line);
+                        }
+                    }
+                }
+        }catch (IOException e) {
+            System.out.println("Error executing ffprobe: " + e.getMessage());
+        }
+    }
+
+    //todo write new code for this
     private void estimatedSizeCalculation(){
-        double durationSec =  mediaPlayer.getTotalDuration().toMillis() / 1000.0;
-        double totalBitrateBps = (videoBitrateSlider.getValue() * 10000000) + 48000;
-        double fileSize = (totalBitrateBps * durationSec) / 8.0 / (1024 * 1024); // em MB
-        estimatedSize.setText(String.format("%.2f MB", fileSize));
+        if (currentFilePath == null) return;
+
+        double durationSec = mediaPlayer.getTotalDuration().toSeconds();
+
+        // Calculate size for selected range
+        double startPerc = startPoint.getValue() / 100.0;
+        double endPerc = endPoint.getValue() / 100.0;
+        double selectedDuration = durationSec * (endPerc - startPerc);
+
+        // Size in bits -> bytes -> MB (approximate)
+        // This is just video stream size, audio adds more
+        double estimatedSizeMB = (videoBitrate * selectedDuration) / 8 / 1024 / 1024;
+
+        javafx.application.Platform.runLater(() ->
+            estimatedSize.setText(String.format("%.2f MB", estimatedSizeMB))
+        );
     }
 
     @FXML private ProgressBar progressBar;
@@ -320,6 +344,25 @@ public class VideoController {
             bar.setOnMouseExited(ev -> stackPane.getChildren().remove(timeOnHover));
         }
 
+    }
+    @FXML private Button buttonQualitySettings;
+    @FXML private Label labelQualitySettings;
+    public void changeQualitySettings(){
+        String currentQualitySettings = labelQualitySettings.getText();
+        labelQualitySettings.setText(getNextQualitySetting(currentQualitySettings));
+    }
+
+    private String getNextQualitySetting(String current){
+        switch (current){
+           case "Bitrate (Mbps):":
+               return "CRF:";
+           case "CRF:":
+               return "VBR:";
+           case "VBR:":
+               return "Bitrate (Mbps):";
+            default:
+                return "";
+        }
     }
 
     public void setupMediaViewBinding() {

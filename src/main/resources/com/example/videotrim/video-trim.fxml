@@ -15,14 +15,28 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.media.MediaView?>
 <?import javafx.scene.text.Font?>
+<?import javafx.scene.text.Text?>
 
 <BorderPane onScroll="#scrollSetVolume" prefHeight="900.0" prefWidth="1400.0" styleClass="main-container" stylesheets="@../../../styles/modern-ui.css" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.example.videotrim.VideoController">
    <center>
       <HBox>
          <children>
-            <StackPane fx:id="videoContainer" onMouseMoved="#updateCursorOnHover" maxHeight="Infinity" maxWidth="Infinity" styleClass="video-container" HBox.hgrow="ALWAYS" onMouseClicked="#play">
+            <StackPane fx:id="videoContainer" maxHeight="Infinity" maxWidth="Infinity" onMouseClicked="#fileSelect" onMouseMoved="#updateCursorOnHover" styleClass="video-container" HBox.hgrow="ALWAYS">
                <children>
-                  <MediaView fx:id="mediaView" preserveRatio="true" styleClass="media-view" StackPane.alignment="CENTER" />
+                  <StackPane prefHeight="150.0" prefWidth="200.0">
+                     <children>
+                        <Text fill="#f2efef" strokeType="OUTSIDE" strokeWidth="0.0" text="Choose a file or drag here" wrappingWidth="382.13671875">
+                           <font>
+                              <Font size="33.0" />
+                           </font>
+                        </Text>
+                     </children>
+                  </StackPane>
+                  <StackPane prefHeight="150.0" prefWidth="200.0">
+                     <children>
+                        <MediaView fx:id="mediaView" styleClass="media-view" StackPane.alignment="CENTER" />
+                     </children>
+                  </StackPane>
                </children>
                <padding>
                   <Insets bottom="10.0" left="10.0" right="10.0" top="10.0" />
@@ -83,8 +97,13 @@
          <children>
             <VBox alignment="CENTER" spacing="10.0" styleClass="control-section">
                <children>
-                  <Label styleClass="section-title" text="Video Quality" />
-                  <Label styleClass="control-label" text="Bitrate (Mbps):" />
+                  <Label prefHeight="24.0" prefWidth="90.0" styleClass="section-title" text="Video Quality" />
+                  <HBox alignment="CENTER_RIGHT" prefHeight="20.0" prefWidth="200.0">
+                     <children>
+                        <Label fx:id="labelQualitySettings" styleClass="control-label" text="Bitrate (Mbps):" />
+                        <Button fx:id="buttonQualitySettings" mnemonicParsing="false" onAction="#changeQualitySettings" text="⇆" />
+                     </children>
+                  </HBox>
                   <Spinner fx:id="videoBitrateSpinner" editable="true" maxWidth="120.0" styleClass="bitrate-spinner" />
                   <Slider fx:id="videoBitrateSlider" maxWidth="120.0" showTickLabels="true" showTickMarks="true" styleClass="bitrate-slider" />
                </children>
