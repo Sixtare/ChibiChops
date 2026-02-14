@@ -1,12 +1,13 @@
 package com.example.videotrim;
 
+import java.io.File;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
 import javafx.application.Platform;
 import javafx.scene.media.Media;
 import javafx.scene.media.MediaException;
 import javafx.scene.media.MediaPlayer;
-import java.io.File;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 
 public class VideoPlayer {
     public static final Logger LOGGER = Logger.getLogger(VideoPlayer.class.getName());
@@ -19,12 +20,12 @@ public class VideoPlayer {
     public void playVideo(String path){
         File file = new File(path);
         if(!file.exists()){
-            System.out.println("Arquivo de vídeo não encontrado: " + path);
+            System.out.println("Video file not found: " + path);
             return;
         }
 
         String source = file.toURI().toString();
-        System.out.println("Carregando mídia de: " + source);
+        System.out.println("Loading media from: " + source);
 
         try{
             Media media = new Media(source);
@@ -40,7 +41,7 @@ public class VideoPlayer {
             });
 
             if(videoController.mediaView != null){
-                System.out.println("videoController.mediaView encontrado. fitWidth=" + videoController.mediaView.getFitWidth() + ", fitHeight=" + videoController.mediaView.getFitHeight());
+                System.out.println("videoController.mediaView found. fitWidth=" + videoController.mediaView.getFitWidth() + ", fitHeight=" + videoController.mediaView.getFitHeight());
                 videoController.mediaView.setPreserveRatio(true);
                 videoController.mediaView.setSmooth(true);
                 videoController.mediaView.setVisible(true);
@@ -59,19 +60,19 @@ public class VideoPlayer {
 
                 videoController.mediaView.setMediaPlayer(videoController.mediaPlayer);
             } else {
-                System.out.println("videoController.mediaView é nulo — verifique se o videoController.mediaView tem fx:id no FXML");
+                System.out.println("videoController.mediaView is null — check if videoController.mediaView has fx:id in FXML");
             }
 
             media.setOnError(() -> {
-                LOGGER.log(Level.SEVERE, "Erro no Media", media.getError());
+                LOGGER.log(Level.SEVERE, "Error in Media", media.getError());
             });
             videoController.mediaPlayer.setOnError(() -> {
-                LOGGER.log(Level.SEVERE, "Erro no MediaPlayer", videoController.mediaPlayer.getError());
+                LOGGER.log(Level.SEVERE, "Error in MediaPlayer", videoController.mediaPlayer.getError());
             });
             videoController.mediaPlayer.setOnReady(() -> {
-                System.out.println("MediaPlayer pronto — duração: " + media.getDuration());
+                System.out.println("MediaPlayer ready — duration: " + media.getDuration());
                 System.out.println("Video width=" + media.getWidth() + ", height=" + media.getHeight());
-                System.out.println("Metadados: " + media.getMetadata());
+                System.out.println("Metadata: " + media.getMetadata());
 
                 Platform.runLater(videoController::setProgressBar);
             });
@@ -80,9 +81,9 @@ public class VideoPlayer {
             videoController.playButtonIconHandler();
 
         } catch (MediaException me){
-            LOGGER.log(Level.SEVERE, "Falha ao criar Media", me);
+            LOGGER.log(Level.SEVERE, "Failed to create Media", me);
         } catch (Exception e){
-            LOGGER.log(Level.SEVERE, "Erro inesperado ao carregar o vídeo", e);
+            LOGGER.log(Level.SEVERE, "Unexpected error while loading video", e);
         }
     }
 }
