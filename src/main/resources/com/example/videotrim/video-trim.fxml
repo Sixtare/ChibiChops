@@ -8,6 +8,8 @@
 <?import javafx.scene.control.Separator?>
 <?import javafx.scene.control.Slider?>
 <?import javafx.scene.control.Spinner?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
@@ -15,7 +17,6 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.media.MediaView?>
 <?import javafx.scene.text.Font?>
-<?import javafx.scene.text.Text?>
 
 <BorderPane onScroll="#scrollSetVolume" prefHeight="900.0" prefWidth="1400.0" styleClass="main-container" stylesheets="@../../../styles/modern-ui.css" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.example.videotrim.VideoController">
    <center>
@@ -25,11 +26,11 @@
                <children>
                   <StackPane prefHeight="150.0" prefWidth="200.0">
                      <children>
-                        <Text fill="#f2efef" strokeType="OUTSIDE" strokeWidth="0.0" text="Choose a file or drag here" wrappingWidth="382.13671875">
-                           <font>
-                              <Font size="33.0" />
-                           </font>
-                        </Text>
+                        <ImageView fx:id="imageSelectFile" fitHeight="681.0" fitWidth="845.0" pickOnBounds="true" preserveRatio="true" StackPane.alignment="BOTTOM_CENTER">
+                           <image>
+                              <Image url="@../../../img/ewajis-select-file.png" />
+                           </image>
+                        </ImageView>
                      </children>
                   </StackPane>
                   <StackPane prefHeight="150.0" prefWidth="200.0">

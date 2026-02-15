@@ -6,6 +6,7 @@ import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import java.io.File;
 import javafx.scene.control.*;
+import javafx.scene.image.ImageView;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.Pane;
@@ -105,8 +106,8 @@ public class VideoController {
             System.out.println("Selected file: " + selectedFile.getAbsolutePath());
             String filePath = selectedFile.getPath();
 
-            setupControls(selectedFile);
             getVideoBitrate(filePath);
+            setupControls(selectedFile);
 
             new VideoPlayer(this).playVideo(filePath);
             setPoints();
@@ -116,16 +117,69 @@ public class VideoController {
         }
 
     }
-    @FXML public Slider videoBitrateSlider;
-    @FXML private Spinner<Double> videoBitrateSpinner;
+
+
+    @FXML public ImageView imageSelectFile;
+
     private void setupControls(File filePath) {
         if (mediaPlayer != null) mediaPlayer.dispose();
+        imageSelectFile.setVisible(false);
 
         startPoint.setValue(startPoint.getMin());
         endPoint.setValue(endPoint.getMax());
 
-        videoHasEnded = false;
+        getBitrateSpinnerValues();
 
+        videoHasEnded = false;
+    }
+
+    @FXML public Slider videoBitrateSlider;
+    @FXML private Spinner<Double> videoBitrateSpinner;
+
+    private void getBitrateSpinnerValues(){
+        String currentQualitySettings = labelQualitySettings.getText();
+        double[] currentQualityValues = getSpinnerValues(currentQualitySettings);
+        assert currentQualityValues != null;
+
+        enum SpinnerType {
+            MIN, MAX, START, DELTA
+        }
+
+        SpinnerValueFactory<Double> valueFactory = new SpinnerValueFactory.DoubleSpinnerValueFactory(
+                currentQualityValues[SpinnerType.MIN.ordinal()],    // 0
+                currentQualityValues[SpinnerType.MAX.ordinal()],    // 1
+                currentQualityValues[SpinnerType.START.ordinal()],  // 2
+                currentQualityValues[SpinnerType.DELTA.ordinal()]   // 3
+        );
+
+        videoBitrateSpinner.setValueFactory(valueFactory);
+    }
+
+    private double[] getSpinnerValues(String currentQualitySettings){
+        double minValue, maxValue, startValue, deltaValue;
+
+        switch (currentQualitySettings){
+            case "Bitrate (Mbps):":
+                minValue = 0.0;
+                maxValue = videoBitrate / 1000000.0;
+                startValue = maxValue;
+                deltaValue = 0.1;
+                return new double[]{minValue, maxValue, startValue, deltaValue};
+            case "CRF:":
+                minValue = 18.0;
+                maxValue = 28.0;
+                startValue = 23.0;
+                deltaValue = 1.0;
+                return new double[]{minValue, maxValue, startValue, deltaValue};
+            case "VBR:":
+                minValue = 1;
+                maxValue = 2;
+                startValue = 1.0;
+                deltaValue = 1.0;
+                return new double[]{minValue, maxValue, startValue, deltaValue};
+            default:
+                return null;
+        }
     }
 
     private void getVideoBitrate(String filePath) {
@@ -163,7 +217,6 @@ public class VideoController {
         }
     }
 
-    //todo write new code for this
     private void estimatedSizeCalculation(){
         if (currentFilePath == null) return;
 
@@ -185,8 +238,10 @@ public class VideoController {
 
     @FXML private ProgressBar progressBar;
     @FXML private Slider progressSlider;
+
     public ChangeListener<Duration> progressListener;
     public boolean isProgressListenerAttached = false;
+
     public void setProgressBar(){
         progressSlider.setMouseTransparent(true);
 
@@ -350,6 +405,7 @@ public class VideoController {
     public void changeQualitySettings(){
         String currentQualitySettings = labelQualitySettings.getText();
         labelQualitySettings.setText(getNextQualitySetting(currentQualitySettings));
+        getBitrateSpinnerValues();
     }
 
     private String getNextQualitySetting(String current){

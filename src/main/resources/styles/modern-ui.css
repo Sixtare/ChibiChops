@@ -279,6 +279,7 @@
 
 .bitrate-spinner .text-field {
     -fx-background-color: transparent;
+    -fx-alignment: center;
     -fx-text-fill: #ecf0f1;
     -fx-background-radius: 5;
     -fx-border-radius: 5;
