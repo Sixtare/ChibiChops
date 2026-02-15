@@ -134,7 +134,7 @@ public class VideoController {
     }
 
     @FXML public Slider videoBitrateSlider;
-    @FXML private Spinner<Double> videoBitrateSpinner;
+    @FXML public Spinner<Double> videoBitrateSpinner;
 
     private void getBitrateSpinnerValues(){
         String currentQualitySettings = labelQualitySettings.getText();
@@ -169,12 +169,6 @@ public class VideoController {
                 minValue = 18.0;
                 maxValue = 28.0;
                 startValue = 23.0;
-                deltaValue = 1.0;
-                return new double[]{minValue, maxValue, startValue, deltaValue};
-            case "VBR:":
-                minValue = 1;
-                maxValue = 2;
-                startValue = 1.0;
                 deltaValue = 1.0;
                 return new double[]{minValue, maxValue, startValue, deltaValue};
             default:
@@ -401,7 +395,7 @@ public class VideoController {
 
     }
     @FXML private Button buttonQualitySettings;
-    @FXML private Label labelQualitySettings;
+    @FXML public Label labelQualitySettings;
     public void changeQualitySettings(){
         String currentQualitySettings = labelQualitySettings.getText();
         labelQualitySettings.setText(getNextQualitySetting(currentQualitySettings));
@@ -413,8 +407,6 @@ public class VideoController {
            case "Bitrate (Mbps):":
                return "CRF:";
            case "CRF:":
-               return "VBR:";
-           case "VBR:":
                return "Bitrate (Mbps):";
             default:
                 return "";

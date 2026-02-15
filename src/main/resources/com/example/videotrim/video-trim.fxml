@@ -121,6 +121,8 @@
                <children>
                   <Label text="Encoder" textFill="WHITE" />
                   <ComboBox fx:id="encoderComboBox" prefWidth="150.0" />
+                  <Label text="Preset" textFill="WHITE" />
+                  <ComboBox prefWidth="150.0" />
                </children>
             </VBox>
             <Region VBox.vgrow="ALWAYS" />

@@ -71,10 +71,6 @@ public class VideoTrimmer {
 
         LOGGER.info("Iniciando trim: " + videoController.currentFilePath + " -> " + outPath + " (" + startMs + " ms -> " + stopMs + " ms)");
 
-        //todo fix this shit
-        double videoBitrateUser = videoController.videoBitrateSlider.getValue() * 10000000;
-        double videoBitrateMax = videoController.videoBitrateSlider.getMax() * 10000000;
-
         new Thread(() -> {
             try{
                 splitFfmpeg(inFile.getPath(), outPath, startMs / 1000.0, stopMs / 1000.0);
@@ -95,6 +91,7 @@ public class VideoTrimmer {
         String[] encoderSettings = getSettings();
         String encoder = encoderSettings[0];
         String qualitySettings = encoderSettings[1];
+        String userVideoBitrate = encoderSettings[2];
 
         System.out.println(encoder);
 
@@ -106,11 +103,12 @@ public class VideoTrimmer {
         command.add(endFormat);
         command.add("-i");
         command.add(inputPath);
+
         if (reencode) {
             command.add("-c:v");
             command.add(encoder);
             command.add(qualitySettings);
-            command.add("23");
+            command.add(userVideoBitrate);
             command.add("-vtag");
             command.add("hvc1");
             command.add("-c:a");
@@ -128,6 +126,8 @@ public class VideoTrimmer {
         pb.redirectErrorStream(true);
 
         Process process = pb.start();
+
+        System.out.println("FFmpeg command: " + String.join(" ", command));
 
         // Read output to prevent blocking
         try (BufferedReader reader = new BufferedReader(
@@ -152,32 +152,44 @@ public class VideoTrimmer {
     public String[] getSettings(){
         String encoderBoxValue = videoController.encoderComboBox.getValue();
         reencode = !encoderBoxValue.equals("Original (copy)");
+        String labelCurrentQualitySettings = videoController.labelQualitySettings.getText();
 
         String encoder;
         String qualitySettings;
+        double userVideoBitrate = videoController.videoBitrateSpinner.getValue();
         switch (encoderBoxValue) {
             case "H.265 (libx265)":
                 encoder = "libx265";
-                qualitySettings = "-crf";
+                qualitySettings = (labelCurrentQualitySettings.equals("Bitrate (Mbps):")) ? "-b:v" : "-crf";
                 break;
             case "NVENC (hevc_nvenc)":
                 encoder = "hevc_nvenc";
-                qualitySettings = "-qp";
+                qualitySettings = (labelCurrentQualitySettings.equals("Bitrate (Mbps):")) ? "-b:v" : "-qp";
                 break;
             case "AMF (hevc_amf)":
                 encoder = "hevc_amf";
-                qualitySettings = "-qp";
+                qualitySettings = (labelCurrentQualitySettings.equals("Bitrate (Mbps):")) ? "-b:v" : "-qp";
                 break;
             case "QSV (hevc_qsv)":
                 encoder = "hevc_qsv";
-                qualitySettings = "-global_quality";
+                qualitySettings = (labelCurrentQualitySettings.equals("Bitrate (Mbps):")) ? "-b:v" : "-global_quality";
                 break;
             default:
                 encoder = "copy";
                 qualitySettings = "-avoid_negative_ts";
                 break;
         }
-        return new String[]{encoder, qualitySettings};
+
+        String finalUserVideoBitrate;
+
+        if (labelCurrentQualitySettings.equals("Bitrate (Mbps):")) {
+            userVideoBitrate = (int) userVideoBitrate * 100;
+            finalUserVideoBitrate = userVideoBitrate + "k";
+        }else {
+            finalUserVideoBitrate = String.valueOf(userVideoBitrate);
+        }
+
+        return new String[]{encoder, qualitySettings, finalUserVideoBitrate};
     }
 
 }
