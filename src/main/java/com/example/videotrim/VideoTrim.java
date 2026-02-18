@@ -50,6 +50,8 @@ public class VideoTrim extends Application {
         WindowsThemeHelper.applySystemTheme(encoderStage);
 
         controller.setupEncoderChoiceBox();
+        controller.setupPresetChoiceBox();
+
 
     }
 

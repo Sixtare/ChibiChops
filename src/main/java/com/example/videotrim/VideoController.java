@@ -40,7 +40,7 @@ public class VideoController {
     }
 
     @FXML public MediaView mediaView;
-    @FXML private Button playButton;
+    @FXML public Button playButton;
     @FXML private StackPane videoContainer;
 
     public void updateCursorOnHover(MouseEvent event) {
@@ -57,40 +57,22 @@ public class VideoController {
         if (mediaPlayer == null) {
             return;
         }
-        System.out.println(mediaPlayer.getStatus());
+
         if (videoHasEnded) {
             mediaPlayer.seek(new Duration(mediaPlayer.getStartTime().toMillis()));
             videoHasEnded = false;
+            playButton.setText("⏸");
         }
         //Unpauses the video
         else if (mediaPlayer.getStatus() == MediaPlayer.Status.PAUSED || mediaPlayer.getStatus() == MediaPlayer.Status.READY){
             mediaPlayer.play();
+            playButton.setText("⏸");
         }
         //Pauses the video
         else if(mediaPlayer.getStatus() == MediaPlayer.Status.PLAYING){
             mediaPlayer.pause();
+            playButton.setText("▶");
         }
-
-    }
-
-    public void playButtonIconHandler(){
-        mediaPlayer.statusProperty().addListener((observableValue, oldValue, newValue) -> {
-
-            System.out.printf(mediaPlayer.getStatus().toString());
-
-            switch (mediaPlayer.getStatus()){
-                case PLAYING:
-                    playButton.setText("⏸");
-                    break;
-                case PAUSED:
-                    playButton.setText("▶");
-                    break;
-                default:
-                    playButton.setText("▶");
-                    break;
-
-        }
-    });
 
     }
 
@@ -107,7 +89,7 @@ public class VideoController {
             String filePath = selectedFile.getPath();
 
             getVideoBitrate(filePath);
-            setupControls(selectedFile);
+            setupControls();
 
             new VideoPlayer(this).playVideo(filePath);
             setPoints();
@@ -115,14 +97,14 @@ public class VideoController {
         } else {
             System.out.println("File selection cancelled.");
         }
-
     }
 
 
     @FXML public ImageView imageSelectFile;
 
-    private void setupControls(File filePath) {
+    private void setupControls() {
         if (mediaPlayer != null) mediaPlayer.dispose();
+
         imageSelectFile.setVisible(false);
 
         startPoint.setValue(startPoint.getMin());
@@ -131,6 +113,16 @@ public class VideoController {
         getBitrateSpinnerValues();
 
         videoHasEnded = false;
+
+        playButton.setDisable(false);
+        startPoint.setDisable(false);
+        endPoint.setDisable(false);
+        presetComboBox.setDisable(false);
+        encoderComboBox.setDisable(false);
+        buttonQualitySettings.setDisable(false);
+        videoBitrateSpinner.setDisable(false);
+        videoBitrateSlider.setDisable(false);
+
     }
 
     @FXML public Slider videoBitrateSlider;
@@ -271,6 +263,27 @@ public class VideoController {
 
     @FXML private Slider startPoint;
     @FXML private Slider endPoint;
+
+    public void addPointsListeners(Slider currentPoint){
+        currentPoint.valueProperty().addListener(((observableValue, oldValue, newValue) ->{
+            estimatedSizeCalculation();
+            progressBarColor();
+
+            float totalMillis = (float) mediaPlayer.getMedia().durationProperty().getValue().toMillis();
+            Duration startDuration = new Duration((totalMillis * (currentPoint.getValue() / 100)));
+            mediaPlayer.setStartTime(startDuration);
+
+            if (currentPoint.getValue() >= progressSlider.getValue()) {
+                progressSlider.setValue(currentPoint.getValue());
+
+                if (!isProgressListenerAttached) return;
+                mediaPlayer.currentTimeProperty().removeListener(progressListener);
+                isProgressListenerAttached = false;
+                System.out.println("Removed listener");
+            }
+        }));
+    }
+
     public void setPoints(){
         if (mediaPlayer == null) return;
 
@@ -290,21 +303,25 @@ public class VideoController {
                 isProgressListenerAttached = false;
                 System.out.println("Removed listener");
             }
-
-            startPoint.setOnMouseReleased(ev -> {
-
-                if (isProgressListenerAttached) return;
-                mediaPlayer.currentTimeProperty().addListener(progressListener);
-                mediaPlayer.seek(new Duration(startDuration.toMillis() + 100));
-                isProgressListenerAttached = true;
-                System.out.println("Attached again");
-            });
-
         }));
+
+        startPoint.setOnMouseReleased(ev -> {
+            float totalMillis = (float) mediaPlayer.getMedia().durationProperty().getValue().toMillis();
+            Duration startDuration = new Duration((totalMillis * (startPoint.getValue() / 100)));
+
+            if (isProgressListenerAttached) return;
+            mediaPlayer.currentTimeProperty().addListener(progressListener);
+            mediaPlayer.seek(new Duration(startDuration.toMillis() + 100));
+            isProgressListenerAttached = true;
+            mediaPlayer.play();
+            System.out.println("Attached again");
+        });
+
+        //Setting endpoint settings
         endPoint.valueProperty().addListener(((observableValue, oldValue, newValue) ->{
             estimatedSizeCalculation();
             progressBarColor();
-            
+
             float totalMillis = (float) mediaPlayer.getMedia().durationProperty().getValue().toMillis();
             Duration endDuration = new Duration((totalMillis * (endPoint.getValue() / 100)));
             mediaPlayer.setStopTime(endDuration);
@@ -317,18 +334,27 @@ public class VideoController {
                 isProgressListenerAttached = false;
                 System.out.println("Removed listener");
             }
-
-            endPoint.setOnMouseReleased(ev -> {
-
-                if (isProgressListenerAttached) return;
-                mediaPlayer.currentTimeProperty().addListener(progressListener);
-                mediaPlayer.seek(new Duration(endDuration.toMillis() + 100));
-                isProgressListenerAttached = true;
-                System.out.println("Attached again");
-            });
         }));
-
+        endPoint.setOnMouseReleased(ev -> {
+            if (endPoint.getValue() >= progressSlider.getValue()) {
+                if (videoHasEnded){
+                    setPointsBehaviour();
+                }
+            }
+            if (isProgressListenerAttached) return;
+            isProgressListenerAttached = true;
+            mediaPlayer.currentTimeProperty().addListener(progressListener);
+            System.out.println("Attached again");
+        });
     }
+
+    private void setPointsBehaviour(){
+        double seekTime = (progressSlider.getValue() * mediaPlayer.getMedia().durationProperty().get().toMillis()) / 100;
+        mediaPlayer.seek(new Duration(seekTime));
+        videoHasEnded = false;
+        playButton.setText("⏸");
+    }
+
 
     @FXML Label estimatedSize;
     public void trimVideo(){
@@ -495,6 +521,26 @@ public class VideoController {
             default:
                 return "";
         }
+    }
+    @FXML public ComboBox<String> presetComboBox;
+    public void setupPresetChoiceBox(){
+        ObservableList<String> items = FXCollections.observableArrayList(
+                "Ultrafast",
+                "Superfast",
+                "Veryfast",
+                "Faster",
+                "Fast",
+                "Medium",
+                "Slow",
+                "Slower",
+                "Veryslow"
+        );
+        presetComboBox.setItems(items);
+        presetComboBox.getSelectionModel().select("Medium");
+        presetComboBox.setTooltip(new Tooltip("Encoding preset for libx265." +
+                "Faster presets have lower compression efficiency, \n" +
+                "while slower presets have better compression but take more time to encode. \n" +
+                "This setting is ignored for hardware encoders."));
     }
 
     private void progressBarColor(){

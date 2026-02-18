@@ -1,6 +1,5 @@
 package com.example.videotrim;
 
-
 import javafx.fxml.FXML;
 import javafx.scene.control.ProgressBar;
 import javafx.util.Duration;
@@ -92,6 +91,7 @@ public class VideoTrimmer {
         String encoder = encoderSettings[0];
         String qualitySettings = encoderSettings[1];
         String userVideoBitrate = encoderSettings[2];
+        String userPreset = videoController.presetComboBox.getValue().toLowerCase();
 
         System.out.println(encoder);
 
@@ -103,7 +103,6 @@ public class VideoTrimmer {
         command.add(endFormat);
         command.add("-i");
         command.add(inputPath);
-
         if (reencode) {
             command.add("-c:v");
             command.add(encoder);
@@ -113,6 +112,8 @@ public class VideoTrimmer {
             command.add("hvc1");
             command.add("-c:a");
             command.add("copy");
+            command.add("-preset");
+            command.add(userPreset);
         }else {
             command.add("-c");
             command.add("copy");

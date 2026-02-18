@@ -37,7 +37,7 @@ public class VideoPlayer {
 
             videoController.mediaPlayer.onEndOfMediaProperty().set(()->{
                 videoController.videoHasEnded = true;
-                System.out.println("Video ended");
+                videoController.playButton.setText("🔁");
             });
 
             if(videoController.mediaView != null){
@@ -78,7 +78,7 @@ public class VideoPlayer {
             });
             //mediaPlayer.setAutoPlay(true);
 
-            videoController.playButtonIconHandler();
+            //videoController.playButtonIconHandler();
 
         } catch (MediaException me){
             LOGGER.log(Level.SEVERE, "Failed to create Media", me);
