@@ -41,7 +41,7 @@ public class VideoController {
 
     @FXML public MediaView mediaView;
     @FXML public Button playButton;
-    @FXML private StackPane videoContainer;
+    @FXML public StackPane videoContainer;
 
     public void updateCursorOnHover(MouseEvent event) {
         if (videoContainer == null) return;
@@ -102,6 +102,14 @@ public class VideoController {
 
     @FXML public ImageView imageSelectFile;
     @FXML public Button trimButton;
+
+    @FXML
+    public void initialize() {
+        // Bind the select-file image to the video container size so it never overflows
+        imageSelectFile.fitWidthProperty().bind(videoContainer.widthProperty());
+        imageSelectFile.fitHeightProperty().bind(videoContainer.heightProperty());
+    }
+
     private void setupControls() {
         if (mediaPlayer != null) mediaPlayer.dispose();
 
@@ -123,6 +131,7 @@ public class VideoController {
         videoBitrateSpinner.setDisable(false);
         videoBitrateSlider.setDisable(false);
         trimButton.setDisable(false);
+        progressSlider.setDisable(false);
     }
 
     @FXML public Slider videoBitrateSlider;
@@ -536,12 +545,12 @@ public class VideoController {
 
         progressBar.lookup(".bar").setStyle(
                 "-fx-background-color: linear-gradient(to right, " +
-                        "#cccccc 0%, " +
-                        "#cccccc " + trimPercentLeft + "%, " +      // Cinza termina no startPoint
-                        "#0096C9 " + trimPercentLeft + "%, " +      // Azul começa no startPoint (mudança brusca)
-                        "#0096C9 " + trimPercentRight + "%, " +      // Azul termina no endPoint
-                        "#cccccc " + trimPercentRight + "%, " +      // Cinza começa no endPoint (mudança brusca)
-                        "#cccccc 100%)"
+                        "#FFCAD8 0%, " +
+                        "#FFCAD8 " + trimPercentLeft + "%, " +
+                        "#FF4D79 " + trimPercentLeft + "%, " +
+                        "#FF4D79 " + trimPercentRight + "%, " +
+                        "#FFCAD8 " + trimPercentRight + "%, " +
+                        "#FFCAD8 100%)"
         );
     }
 }
