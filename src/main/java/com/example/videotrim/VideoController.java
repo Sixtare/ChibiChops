@@ -101,7 +101,7 @@ public class VideoController {
 
 
     @FXML public ImageView imageSelectFile;
-
+    @FXML public Button trimButton;
     private void setupControls() {
         if (mediaPlayer != null) mediaPlayer.dispose();
 
@@ -122,7 +122,7 @@ public class VideoController {
         buttonQualitySettings.setDisable(false);
         videoBitrateSpinner.setDisable(false);
         videoBitrateSlider.setDisable(false);
-
+        trimButton.setDisable(false);
     }
 
     @FXML public Slider videoBitrateSlider;
@@ -263,23 +263,37 @@ public class VideoController {
 
     @FXML private Slider startPoint;
     @FXML private Slider endPoint;
-
     public void addPointsListeners(Slider currentPoint){
         currentPoint.valueProperty().addListener(((observableValue, oldValue, newValue) ->{
             estimatedSizeCalculation();
             progressBarColor();
 
             float totalMillis = (float) mediaPlayer.getMedia().durationProperty().getValue().toMillis();
-            Duration startDuration = new Duration((totalMillis * (currentPoint.getValue() / 100)));
-            mediaPlayer.setStartTime(startDuration);
+            Duration currentPointDuration = new Duration((totalMillis * (currentPoint.getValue() / 100)));
 
-            if (currentPoint.getValue() >= progressSlider.getValue()) {
-                progressSlider.setValue(currentPoint.getValue());
+            if (currentPoint == startPoint) {
+                mediaPlayer.setStartTime(currentPointDuration);
 
-                if (!isProgressListenerAttached) return;
-                mediaPlayer.currentTimeProperty().removeListener(progressListener);
-                isProgressListenerAttached = false;
-                System.out.println("Removed listener");
+                if (currentPoint.getValue() >= progressSlider.getValue()) {
+                    progressSlider.setValue(currentPoint.getValue());
+
+                    if (!isProgressListenerAttached) return;
+                    mediaPlayer.currentTimeProperty().removeListener(progressListener);
+                    isProgressListenerAttached = false;
+                    System.out.println("Removed listener");
+                }
+            }
+            else if (currentPoint == endPoint) {
+                mediaPlayer.setStopTime(currentPointDuration);
+
+                if (currentPoint.getValue() <= progressSlider.getValue()) {
+                    progressSlider.setValue(currentPoint.getValue());
+
+                    if (!isProgressListenerAttached) return;
+                    mediaPlayer.currentTimeProperty().removeListener(progressListener);
+                    isProgressListenerAttached = false;
+                    System.out.println("Removed listener");
+                }
             }
         }));
     }
@@ -287,74 +301,47 @@ public class VideoController {
     public void setPoints(){
         if (mediaPlayer == null) return;
 
-        startPoint.valueProperty().addListener(((observableValue, oldValue, newValue) ->{
-            estimatedSizeCalculation();
-            progressBarColor();
-
-            float totalMillis = (float) mediaPlayer.getMedia().durationProperty().getValue().toMillis();
-            Duration startDuration = new Duration((totalMillis * (startPoint.getValue() / 100)));
-            mediaPlayer.setStartTime(startDuration);
-
-            if (startPoint.getValue() >= progressSlider.getValue()) {
-                progressSlider.setValue(startPoint.getValue());
-
-                if (!isProgressListenerAttached) return;
-                mediaPlayer.currentTimeProperty().removeListener(progressListener);
-                isProgressListenerAttached = false;
-                System.out.println("Removed listener");
-            }
-        }));
-
+        addPointsListeners(startPoint);
         startPoint.setOnMouseReleased(ev -> {
-            float totalMillis = (float) mediaPlayer.getMedia().durationProperty().getValue().toMillis();
-            Duration startDuration = new Duration((totalMillis * (startPoint.getValue() / 100)));
-
-            if (isProgressListenerAttached) return;
-            mediaPlayer.currentTimeProperty().addListener(progressListener);
-            mediaPlayer.seek(new Duration(startDuration.toMillis() + 100));
-            isProgressListenerAttached = true;
-            mediaPlayer.play();
-            System.out.println("Attached again");
+            if (!isProgressListenerAttached)
+                setPointsBehaviour(startPoint);
         });
 
-        //Setting endpoint settings
-        endPoint.valueProperty().addListener(((observableValue, oldValue, newValue) ->{
-            estimatedSizeCalculation();
-            progressBarColor();
-
-            float totalMillis = (float) mediaPlayer.getMedia().durationProperty().getValue().toMillis();
-            Duration endDuration = new Duration((totalMillis * (endPoint.getValue() / 100)));
-            mediaPlayer.setStopTime(endDuration);
-
-            if (endPoint.getValue() <= (progressSlider.getValue())) {
-                progressSlider.setValue(endPoint.getValue());
-
-                if (!isProgressListenerAttached) return;
-                mediaPlayer.currentTimeProperty().removeListener(progressListener);
-                isProgressListenerAttached = false;
-                System.out.println("Removed listener");
-            }
-        }));
+        addPointsListeners(endPoint);
         endPoint.setOnMouseReleased(ev -> {
             if (endPoint.getValue() >= progressSlider.getValue()) {
                 if (videoHasEnded){
-                    setPointsBehaviour();
+                    setPointsBehaviour(endPoint);
                 }
             }
-            if (isProgressListenerAttached) return;
-            isProgressListenerAttached = true;
-            mediaPlayer.currentTimeProperty().addListener(progressListener);
-            System.out.println("Attached again");
         });
     }
 
-    private void setPointsBehaviour(){
-        double seekTime = (progressSlider.getValue() * mediaPlayer.getMedia().durationProperty().get().toMillis()) / 100;
-        mediaPlayer.seek(new Duration(seekTime));
-        videoHasEnded = false;
-        playButton.setText("⏸");
-    }
+    private void setPointsBehaviour(Slider currentPoint){
+        float totalMillis = (float) mediaPlayer.getMedia().durationProperty().getValue().toMillis();
+        Duration startDuration = new Duration((totalMillis * (startPoint.getValue() / 100)));
+        double seekTime = ((progressSlider.getValue() * totalMillis) / 100);
 
+        if (currentPoint == startPoint) {
+            if (currentPoint.getValue() >= progressSlider.getValue()) {
+                mediaPlayer.seek(new Duration(startDuration.toMillis()));
+            }else{
+                mediaPlayer.seek(new Duration(seekTime));
+                mediaPlayer.play();
+            }
+        }
+        else if (currentPoint == endPoint) {
+            mediaPlayer.seek(new Duration(seekTime));
+            videoHasEnded = false;
+            playButton.setText("⏸");
+        }
+
+        if (isProgressListenerAttached) return;
+
+        mediaPlayer.currentTimeProperty().addListener(progressListener);
+        isProgressListenerAttached = true;
+        System.out.println("Attached again");
+    }
 
     @FXML Label estimatedSize;
     public void trimVideo(){
