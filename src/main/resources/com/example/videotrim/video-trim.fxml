@@ -26,7 +26,7 @@
                <children>
                   <StackPane maxHeight="Infinity" maxWidth="Infinity" StackPane.alignment="CENTER">
                      <children>
-                        <ImageView fx:id="imageSelectFile" pickOnBounds="true" preserveRatio="true" StackPane.alignment="CENTER">
+                        <ImageView fx:id="imageSelectFile" depthTest="DISABLE" pickOnBounds="true" preserveRatio="true" StackPane.alignment="CENTER">
                            <image>
                               <Image url="@../../../img/ewajis-select-file.png" />
                            </image>
@@ -109,7 +109,7 @@
                      </children>
                   </HBox>
                   <Spinner fx:id="videoBitrateSpinner" disable="true" editable="true" maxWidth="120.0" styleClass="bitrate-spinner" />
-                  <Slider fx:id="videoBitrateSlider" disable="true" maxWidth="120.0" styleClass="bitrate-slider" />
+                  <Slider fx:id="videoBitrateSlider" disable="true" maxWidth="120.0" styleClass="bitrate-slider" value="100.0" />
                </children>
             </VBox>
             <Separator styleClass="section-separator" />

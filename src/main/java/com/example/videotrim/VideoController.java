@@ -118,7 +118,7 @@ public class VideoController {
         startPoint.setValue(startPoint.getMin());
         endPoint.setValue(endPoint.getMax());
 
-        getBitrateSpinnerValues();
+        setupQualitySettings();
 
         videoHasEnded = false;
 
@@ -132,12 +132,50 @@ public class VideoController {
         videoBitrateSlider.setDisable(false);
         trimButton.setDisable(false);
         progressSlider.setDisable(false);
+
+        setupVideoBitrateControls();
     }
 
     @FXML public Slider videoBitrateSlider;
     @FXML public Spinner<Double> videoBitrateSpinner;
 
-    private void getBitrateSpinnerValues(){
+    private boolean isBitrateUpdating = false;
+    private ChangeListener<Double> spinnerBitrateListener;
+    private ChangeListener<Number> sliderBitrateListener;
+
+    private void setupVideoBitrateControls(){
+        if (spinnerBitrateListener != null)
+            videoBitrateSpinner.valueProperty().removeListener(spinnerBitrateListener);
+        if (sliderBitrateListener != null)
+            videoBitrateSlider.valueProperty().removeListener(sliderBitrateListener);
+
+        spinnerBitrateListener = (obs, oldVal, newVal) -> {
+            if (isBitrateUpdating || newVal == null) return;
+            isBitrateUpdating = true;
+            double sliderPos = ((newVal - valueFactory.getMin()) / (valueFactory.getMax() - valueFactory.getMin())) * videoBitrateSlider.getMax();
+            videoBitrateSlider.setValue(sliderPos);
+            isBitrateUpdating = false;
+        };
+
+        sliderBitrateListener = (obs, oldVal, newVal) -> {
+            if (isBitrateUpdating) return;
+            isBitrateUpdating = true;
+            double range = valueFactory.getMax() - valueFactory.getMin();
+            double spinnerVal = valueFactory.getMin() + (newVal.doubleValue() / videoBitrateSlider.getMax()) * range;
+            videoBitrateSpinner.getValueFactory().setValue(spinnerVal);
+            isBitrateUpdating = false;
+        };
+
+        videoBitrateSpinner.valueProperty().addListener(spinnerBitrateListener);
+        videoBitrateSlider.valueProperty().addListener(sliderBitrateListener);
+
+        // Sync slider to current spinner value immediately
+        double sliderPos = ((videoBitrateSpinner.getValue() - valueFactory.getMin()) / (valueFactory.getMax() - valueFactory.getMin())) * videoBitrateSlider.getMax();
+        videoBitrateSlider.setValue(sliderPos);
+    }
+
+    private SpinnerValueFactory.DoubleSpinnerValueFactory valueFactory;
+    private void setupQualitySettings(){
         String currentQualitySettings = labelQualitySettings.getText();
         double[] currentQualityValues = getSpinnerValues(currentQualitySettings);
         assert currentQualityValues != null;
@@ -146,7 +184,7 @@ public class VideoController {
             MIN, MAX, START, DELTA
         }
 
-        SpinnerValueFactory<Double> valueFactory = new SpinnerValueFactory.DoubleSpinnerValueFactory(
+        valueFactory = new SpinnerValueFactory.DoubleSpinnerValueFactory(
                 currentQualityValues[SpinnerType.MIN.ordinal()],    // 0
                 currentQualityValues[SpinnerType.MAX.ordinal()],    // 1
                 currentQualityValues[SpinnerType.START.ordinal()],  // 2
@@ -218,13 +256,8 @@ public class VideoController {
         double durationSec = mediaPlayer.getTotalDuration().toSeconds();
 
         // Calculate size for selected range
-        double startPerc = startPoint.getValue() / 100.0;
-        double endPerc = endPoint.getValue() / 100.0;
-        double selectedDuration = durationSec * (endPerc - startPerc);
 
-        // Size in bits -> bytes -> MB (approximate)
-        // This is just video stream size, audio adds more
-        double estimatedSizeMB = (videoBitrate * selectedDuration) / 8 / 1024 / 1024;
+        double estimatedSizeMB = (videoBitrate * durationSec) / 8 / 1024 / 1024;
 
         javafx.application.Platform.runLater(() ->
             estimatedSize.setText(String.format("%.2f MB", estimatedSizeMB))
@@ -421,7 +454,8 @@ public class VideoController {
     public void changeQualitySettings(){
         String currentQualitySettings = labelQualitySettings.getText();
         labelQualitySettings.setText(getNextQualitySetting(currentQualitySettings));
-        getBitrateSpinnerValues();
+        setupQualitySettings();
+        setupVideoBitrateControls();
     }
 
     private String getNextQualitySetting(String current){
