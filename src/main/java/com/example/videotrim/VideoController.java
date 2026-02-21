@@ -105,9 +105,70 @@ public class VideoController {
         }
     }
 
+    public void captureFrame() {
+        if (mediaPlayer == null || currentFilePath == null) {
+            System.out.println("No video loaded.");
+            return;
+        }
+
+        double currentTimeSeconds = mediaPlayer.getCurrentTime().toSeconds();
+        File inputFile = new File(currentFilePath);
+        String parent = inputFile.getParent();
+        String inputFileName = inputFile.getName();
+
+        // Remove file extension
+        int dotIndex = inputFileName.lastIndexOf('.');
+        String inputFileNameSanitized = (dotIndex > 0) ? inputFileName.substring(0, dotIndex) : inputFileName;
+        
+        int hours = (int) (currentTimeSeconds / 3600);
+        int minutes = (int) ((currentTimeSeconds % 3600) / 60);
+        int seconds = (int) (currentTimeSeconds % 60);
+        int milliseconds = (int) ((currentTimeSeconds % 1) * 1000);
+        
+        // Format: OriginalFileName-hh.mm.ss.msmsms.jpg
+        String timestamp = String.format("%02d.%02d.%02d.%03d", hours, minutes, seconds, milliseconds);
+        String outputFileName = inputFileNameSanitized + "-" + timestamp + ".jpg";
+        String outputPath;
+
+        if (parent != null) 
+            outputPath = parent + File.separator + outputFileName;
+        else
+            outputPath = outputFileName;
+        
+        new Thread(() -> {
+            try {
+                List<String> command = new ArrayList<>();
+                command.add("ffmpeg");
+                command.add("-nostdin");
+                command.add("-ss");
+                command.add(String.valueOf(currentTimeSeconds));
+                command.add("-i");
+                command.add(currentFilePath);
+                command.add("-frames:v");
+                command.add("1");
+                command.add("-q:v");
+                command.add("2");
+                command.add(outputPath);
+                
+                ProcessBuilder pb = new ProcessBuilder(command);
+                pb.redirectOutput(ProcessBuilder.Redirect.DISCARD);
+                pb.redirectError(ProcessBuilder.Redirect.DISCARD);
+                Process process = pb.start();
+                
+                if (process.waitFor() == 0) {
+                    System.out.println("Frame captured: " + outputPath);
+                }
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }, "capture-frame-thread").start();
+    }
+
 
     @FXML public ImageView imageSelectFile;
     @FXML public Button trimButton;
+    @FXML public Button captureFrameButton;
+
 
     @FXML
     public void initialize() {
@@ -142,6 +203,7 @@ public class VideoController {
         encoderComboBox.setDisable(false);
         trimButton.setDisable(false);
         progressSlider.setDisable(false);
+        captureFrameButton.setDisable(false);
 
         progressSlider.setValue(0);
 
