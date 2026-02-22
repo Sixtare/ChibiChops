@@ -309,19 +309,6 @@ public class VideoController {
             estimatedSize.setText(String.format("%.2f MB", estimatedSizeMB))
         );
 
-        //ffmpeg -Command -i "+currentFilePath+" -vf \"select='gt(scene,0.4)',showinfo\" -f null - 2>&1 | findstr \"pts_time:\" | find /c \":\""
-        //ffmpeg -i input.mp4 -vf "select='gt(scene,0.4)',showinfo" -f null - 2>&1 | findstr "pts_time:" | find /c ":"
-        // Output: number of lines ≈ number of cuts.
-        //
-        // Rule of thumb:
-        //
-        // < 1 cut / 10s → stable footage
-        //
-        // 1–3 cuts / 10s → moderate editing
-        //
-        // > 3 cuts / 10s → heavy editing
-        // 30% to 50% size reduction from x264 to x265 and aprox 12% from cbr changes starting from 18 which is pretty much lossless
-
     }
 
     @FXML private ProgressBar progressBar;
@@ -345,9 +332,6 @@ public class VideoController {
             progressBarColor();
         }
 
-        // Keep the ChangeListener for compatibility with setPoints / addPointsListeners
-        progressListener = (obs, oldTime, newTime) -> {};
-
         // Stop any previous timer
         if (progressAnimationTimer != null) {
             progressAnimationTimer.stop();
@@ -357,10 +341,10 @@ public class VideoController {
             @Override
             public void handle(long now) {
                 if (mediaPlayer == null) return;
-                //todo: fix error caused by mediaPlayer.getMedia() being null for a few frames after
-                // loading a new video, which causes a NullPointerException when trying to get durationProperty.
-                // Maybe add a listener to mediaPlayer.mediaProperty() and only start the timer when media is loaded?
-                double totalMillis = mediaPlayer.getMedia().durationProperty().get().toMillis();
+                if (mediaPlayer.getMedia() == null) return;
+                Duration total = mediaPlayer.getMedia().durationProperty().get();
+                if (total == null || total.isUnknown() || total.isIndefinite()) return;
+                double totalMillis = total.toMillis();
                 if (totalMillis <= 0) return;
                 double currentMillis = mediaPlayer.getCurrentTime().toMillis();
                 double progress = currentMillis / totalMillis;
@@ -592,9 +576,11 @@ public class VideoController {
     }
 
     @FXML public ComboBox<String> encoderComboBox;
-
+    private ChangeListener<String> encoderChangeListener;
     public void setupEncoderChoiceBox(){
-        encoderComboBox.valueProperty().addListener((observable, oldValue, newValue) -> {
+        if (encoderChangeListener != null) return;
+
+        encoderChangeListener = (observable, oldValue, newValue) -> {
             if (newValue.equals("Original (copy)")){
                 buttonQualitySettings.setDisable(true);
                 videoBitrateSpinner.setDisable(true);
@@ -604,7 +590,9 @@ public class VideoController {
                 videoBitrateSpinner.setDisable(false);
                 videoBitrateSlider.setDisable(false);
             }
-        });
+        };
+
+        encoderComboBox.valueProperty().addListener(encoderChangeListener);
 
         ObservableList<String> items = FXCollections.observableArrayList(
                 "Original (copy)",
