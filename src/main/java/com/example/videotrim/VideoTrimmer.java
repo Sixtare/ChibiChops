@@ -1,5 +1,6 @@
 package com.example.videotrim;
 
+import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.control.ProgressBar;
 import javafx.util.Duration;
@@ -70,6 +71,9 @@ public class VideoTrimmer {
 
         LOGGER.info("Iniciando trim: " + videoController.currentFilePath + " -> " + outPath + " (" + startMs + " ms -> " + stopMs + " ms)");
 
+        videoTrim.encoderStage.show();
+        videoController.borderPane.setDisable(true);
+
         new Thread(() -> {
             try{
                 splitFfmpeg(inFile.getPath(), outPath, startMs / 1000.0, stopMs / 1000.0);
@@ -77,9 +81,6 @@ public class VideoTrimmer {
                 System.out.println("Erro ao cortar");
             }
         }, "split-thread").start();
-
-
-        //videoTrim.encoderStage.show();
 
     }
     public void splitFfmpeg(String inputPath, String outputPath,
@@ -120,7 +121,6 @@ public class VideoTrimmer {
             command.add("-avoid_negative_ts");
             command.add("1");
         }
-
         command.add(outputPath);
 
         ProcessBuilder pb = new ProcessBuilder(command);
@@ -136,7 +136,26 @@ public class VideoTrimmer {
             String line;
             while ((line = reader.readLine()) != null) {
                 System.out.println(line);
+                if (line.contains("time=")) {
+                    int idx = line.indexOf("time=");
+                    if (idx != -1) {
+
+                        String timeValue = line.substring(idx + 5).split("\\s+")[0];
+
+                        String[] parts = timeValue.split(":");
+                        int hours   = Integer.parseInt(parts[0]);
+                        int minutes = Integer.parseInt(parts[1]);
+                        double secs = Double.parseDouble(parts[2]);
+                        double totalSeconds = hours * 3600 + minutes * 60 + secs;
+                        double clipDuration = videoController.mediaPlayer.getTotalDuration().toSeconds();
+
+                        encodingProgress.setProgress(totalSeconds/clipDuration);
+
+                    }
+                }
             }
+            Platform.runLater(videoTrim.encoderStage::close);
+            Platform.runLater(() -> videoController.borderPane.setDisable(false));
         }
 
         try{

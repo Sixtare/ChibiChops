@@ -1,5 +1,6 @@
 package com.example.videotrim;
 
+import javafx.application.Platform;
 import javafx.beans.value.ChangeListener;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -9,6 +10,7 @@ import javafx.scene.control.*;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
+import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.media.MediaPlayer;
@@ -31,6 +33,7 @@ public class VideoController {
     public String currentFilePath;
     private VideoTrim videoTrim;
     private int videoBitrate;
+    private int motionData;
 
     public static final Logger LOGGER = Logger.getLogger(VideoController.class.getName());
     public boolean videoHasEnded;
@@ -42,6 +45,7 @@ public class VideoController {
     @FXML public MediaView mediaView;
     @FXML public Button playButton;
     @FXML public StackPane videoContainer;
+    @FXML public BorderPane borderPane;
 
     public void updateCursorOnHover(MouseEvent event) {
         if (videoContainer == null) return;
@@ -93,6 +97,7 @@ public class VideoController {
 
             new VideoPlayer(this).playVideo(filePath);
             setPoints();
+            getMotionData();
 
         } else {
             System.out.println("File selection cancelled.");
@@ -127,9 +132,6 @@ public class VideoController {
         endPoint.setDisable(false);
         presetComboBox.setDisable(false);
         encoderComboBox.setDisable(false);
-        buttonQualitySettings.setDisable(false);
-        videoBitrateSpinner.setDisable(false);
-        videoBitrateSlider.setDisable(false);
         trimButton.setDisable(false);
         progressSlider.setDisable(false);
 
@@ -164,6 +166,7 @@ public class VideoController {
             double spinnerVal = valueFactory.getMin() + (newVal.doubleValue() / videoBitrateSlider.getMax()) * range;
             videoBitrateSpinner.getValueFactory().setValue(spinnerVal);
             isBitrateUpdating = false;
+            estimatedSizeCalculation();
         };
 
         videoBitrateSpinner.valueProperty().addListener(spinnerBitrateListener);
@@ -199,7 +202,7 @@ public class VideoController {
 
         switch (currentQualitySettings){
             case "Bitrate (Mbps):":
-                minValue = 0.0;
+                minValue = 1.0;
                 maxValue = videoBitrate / 1000000.0;
                 startValue = maxValue;
                 deltaValue = 0.1;
@@ -250,18 +253,63 @@ public class VideoController {
         }
     }
 
+    private void getMotionData(){
+        //ffmpeg -i input.mp4 -vf "select='gt(scene,0.4)',showinfo" -f null - 2>&1 | findstr "pts_time:" | find /c ":"
+        String command = "ffmpeg -i \"" + currentFilePath + "\" -vf \"select='gt(scene,0.4)',showinfo\" -f null - 2>&1 | findstr \"pts_time:\" | find /c \":\"";
+
+        String result = "";
+        ProcessBuilder pb = new ProcessBuilder("cmd", "/c", command);
+
+        try{
+            Process process = pb.start();
+            result = new String(process.getInputStream().readAllBytes());
+        }catch (IOException e) {
+            System.out.println("Error executing ffmpeg for scene change detection: " + e.getMessage());
+        }
+
+        motionData = Integer.parseInt(result.trim());
+    }
+
     private void estimatedSizeCalculation(){
         if (currentFilePath == null) return;
 
+        double estimatedSizeMB;
         double durationSec = mediaPlayer.getTotalDuration().toSeconds();
+        //todo - finish tweaking values
+        if (labelQualitySettings.getText().equals("Bitrate (Mbps):")){
+            estimatedSizeMB = (videoBitrateSpinner.getValue() * 1000000 * durationSec) / 8 / 1024 / 1024;
+        }else {
+            double reductionFactor;
+            if (motionData == 0) {
+                reductionFactor = 0.3; // Stable footage
+            } else if (motionData == 1) {
+                reductionFactor = 0.6; // Moderate editing
+            } else {
+                reductionFactor = 0.8; // Heavy editing
+            }
+            double crfCompressionRate = 8; // Approximate compression rate from CRF 18 to 28
+            double crfCompression = 1 - (videoBitrateSpinner.getValue() - valueFactory.getMin()) * crfCompressionRate / 100;
 
-        // Calculate size for selected range
-
-        double estimatedSizeMB = (videoBitrate * durationSec) / 8 / 1024 / 1024;
+            estimatedSizeMB = (((videoBitrate * durationSec) / 8 / 1024 / 1024) * reductionFactor) * crfCompression;
+        }
 
         javafx.application.Platform.runLater(() ->
             estimatedSize.setText(String.format("%.2f MB", estimatedSizeMB))
         );
+
+        //ffmpeg -Command -i "+currentFilePath+" -vf \"select='gt(scene,0.4)',showinfo\" -f null - 2>&1 | findstr \"pts_time:\" | find /c \":\""
+        //ffmpeg -i input.mp4 -vf "select='gt(scene,0.4)',showinfo" -f null - 2>&1 | findstr "pts_time:" | find /c ":"
+        // Output: number of lines ≈ number of cuts.
+        //
+        // Rule of thumb:
+        //
+        // < 1 cut / 10s → stable footage
+        //
+        // 1–3 cuts / 10s → moderate editing
+        //
+        // > 3 cuts / 10s → heavy editing
+        // 30% to 50% size reduction from x264 to x265 and aprox 12% from cbr changes starting from 18 which is pretty much lossless
+
     }
 
     @FXML private ProgressBar progressBar;
@@ -489,12 +537,37 @@ public class VideoController {
     }
 
     public void testing(){
-        videoTrim.videoTrimmer.getSettings();
+        //ffmpeg -i input.mp4 -vf "select='gt(scene,0.4)',showinfo" -f null - 2>&1 | findstr "pts_time:" | find /c ":"
+        String command = "ffmpeg -i \"" + currentFilePath + "\" -vf \"select='gt(scene,0.4)',showinfo\" -f null - 2>&1 | findstr \"pts_time:\" | find /c \":\"";
+
+        String result = "";
+        ProcessBuilder pb = new ProcessBuilder("cmd", "/c", command);
+
+        try{
+            Process process = pb.start();
+            result = new String(process.getInputStream().readAllBytes());
+        }catch (IOException e) {
+            System.out.println("Error executing ffmpeg for scene change detection: " + e.getMessage());
+        }
+
+        System.out.println(result);
     }
 
     @FXML public ComboBox<String> encoderComboBox;
 
     public void setupEncoderChoiceBox(){
+        encoderComboBox.valueProperty().addListener((observable, oldValue, newValue) -> {
+            if (newValue.equals("Original (copy)")){
+                buttonQualitySettings.setDisable(true);
+                videoBitrateSpinner.setDisable(true);
+                videoBitrateSlider.setDisable(true);
+            }else{
+                buttonQualitySettings.setDisable(false);
+                videoBitrateSpinner.setDisable(false);
+                videoBitrateSlider.setDisable(false);
+            }
+        });
+
         ObservableList<String> items = FXCollections.observableArrayList(
                 "Original (copy)",
                 "H.265 (libx265)",

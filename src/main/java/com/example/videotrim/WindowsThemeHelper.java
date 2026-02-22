@@ -166,7 +166,7 @@ public class WindowsThemeHelper {
     }
 
     private static long getWindowHandle(Stage stage) {
-        // Método 1: Usando User32 FindWindow pelo título da janela
+        // 1: Usando User32 FindWindow pelo título da janela
         try {
             String title = stage.getTitle();
             if (title != null && !title.isEmpty()) {
@@ -183,7 +183,7 @@ public class WindowsThemeHelper {
             System.err.println("FindWindow falhou: " + e.getMessage());
         }
 
-        // Método 2: Usando reflection com WindowHelper (JavaFX 17+)
+        // 2: Usando reflection com WindowHelper (JavaFX 17+)
         try {
             Class<?> windowHelperClass = Class.forName("com.sun.javafx.stage.WindowHelper");
             Object peer = windowHelperClass.getMethod("getPeer", javafx.stage.Window.class).invoke(null, stage);
@@ -198,7 +198,7 @@ public class WindowsThemeHelper {
             System.err.println("WindowHelper falhou: " + e.getMessage());
         }
 
-        // Método 3: Usando GetForegroundWindow (janela em foco)
+        // 3: Usando GetForegroundWindow (janela em foco)
         try {
             WinDef.HWND hwnd = User32.INSTANCE.GetForegroundWindow();
             if (hwnd != null) {

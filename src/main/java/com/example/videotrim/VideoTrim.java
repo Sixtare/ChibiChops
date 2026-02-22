@@ -52,7 +52,6 @@ public class VideoTrim extends Application {
         controller.setupEncoderChoiceBox();
         controller.setupPresetChoiceBox();
 
-
     }
 
 }
