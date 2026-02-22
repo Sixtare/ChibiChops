@@ -141,21 +141,34 @@ public class VideoTrimmer {
                     if (idx != -1) {
 
                         String timeValue = line.substring(idx + 5).split("\\s+")[0];
-
-                        String[] parts = timeValue.split(":");
-                        int hours   = Integer.parseInt(parts[0]);
-                        int minutes = Integer.parseInt(parts[1]);
-                        double secs = Double.parseDouble(parts[2]);
-                        double totalSeconds = hours * 3600 + minutes * 60 + secs;
-                        double clipDuration = videoController.mediaPlayer.getTotalDuration().toSeconds();
-
-                        encodingProgress.setProgress(totalSeconds/clipDuration);
+                        if (timeValue.equals("N/A")) continue;
+                        try {
+                            double totalSeconds;
+                            String[] parts = timeValue.split(":");
+                            if (parts.length == 3) {
+                                // hh:mm:ss.ms format
+                                int hours   = Integer.parseInt(parts[0]);
+                                int minutes = Integer.parseInt(parts[1]);
+                                double secs = Double.parseDouble(parts[2]);
+                                totalSeconds = hours * 3600 + minutes * 60 + secs;
+                            } else {
+                                // plain seconds format
+                                totalSeconds = Double.parseDouble(timeValue);
+                            }
+                            double clipDuration = videoController.mediaPlayer.getTotalDuration().toSeconds();
+                            double progress = totalSeconds / clipDuration;
+                            Platform.runLater(() -> encodingProgress.setProgress(progress));
+                        } catch (NumberFormatException ex) {
+                            System.err.println("Could not parse time value: " + timeValue);
+                        }
 
                     }
                 }
             }
             Platform.runLater(videoTrim.encoderStage::close);
             Platform.runLater(() -> videoController.borderPane.setDisable(false));
+        }catch (Exception e){
+            System.err.println("Erro ao ler saída do FFmpeg: " + e.getMessage());
         }
 
         try{

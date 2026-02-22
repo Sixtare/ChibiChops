@@ -78,7 +78,7 @@
                         <ProgressBar fx:id="progressBar" maxWidth="Infinity" onMouseClicked="#seekProgress" onMouseEntered="#hoverShowDuration" onMouseMoved="#hoverShowDuration" progress="0.0" styleClass="custom-progress-bar" StackPane.alignment="CENTER" />
                         <Slider fx:id="startPoint" disable="true" maxWidth="Infinity" styleClass="trim-slider-start" StackPane.alignment="TOP_CENTER" />
                         <Slider fx:id="endPoint" disable="true" maxWidth="Infinity" styleClass="trim-slider-end" value="100.0" StackPane.alignment="BOTTOM_CENTER" />
-                        <Slider fx:id="progressSlider" disable="true" maxWidth="Infinity" styleClass="trim-slider-duration" StackPane.alignment="CENTER" />
+                        <Slider fx:id="progressSlider" disable="true" maxWidth="Infinity" snapToTicks="false" blockIncrement="0.01" majorTickUnit="0.01" styleClass="trim-slider-duration" StackPane.alignment="CENTER" />
                      </children>
                   </StackPane>
                   <!-- Volume Section -->

@@ -1,6 +1,6 @@
 package com.example.videotrim;
 
-import javafx.application.Platform;
+import javafx.animation.AnimationTimer;
 import javafx.beans.value.ChangeListener;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -25,6 +25,7 @@ import javafx.util.Duration;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.logging.Logger;
 
 public class VideoController {
@@ -113,6 +114,12 @@ public class VideoController {
         // Bind the select-file image to the video container size so it never overflows
         imageSelectFile.fitWidthProperty().bind(videoContainer.widthProperty());
         imageSelectFile.fitHeightProperty().bind(videoContainer.heightProperty());
+
+        // Ensure progressSlider moves smoothly (no snapping)
+        progressSlider.setSnapToTicks(false);
+        progressSlider.setBlockIncrement(0.01);
+        progressSlider.setMajorTickUnit(0.01);
+        progressSlider.setMinorTickCount(0);
     }
 
     private void setupControls() {
@@ -126,6 +133,7 @@ public class VideoController {
         setupQualitySettings();
 
         videoHasEnded = false;
+        playButton.setText("▶");
 
         playButton.setDisable(false);
         startPoint.setDisable(false);
@@ -134,6 +142,8 @@ public class VideoController {
         encoderComboBox.setDisable(false);
         trimButton.setDisable(false);
         progressSlider.setDisable(false);
+
+        progressSlider.setValue(0);
 
         setupVideoBitrateControls();
     }
@@ -257,17 +267,20 @@ public class VideoController {
         //ffmpeg -i input.mp4 -vf "select='gt(scene,0.4)',showinfo" -f null - 2>&1 | findstr "pts_time:" | find /c ":"
         String command = "ffmpeg -i \"" + currentFilePath + "\" -vf \"select='gt(scene,0.4)',showinfo\" -f null - 2>&1 | findstr \"pts_time:\" | find /c \":\"";
 
-        String result = "";
-        ProcessBuilder pb = new ProcessBuilder("cmd", "/c", command);
-
+        AtomicReference<String> result = new AtomicReference<>("");
+        new Thread(() -> {
         try{
+
+            ProcessBuilder pb = new ProcessBuilder("cmd", "/c", command);
             Process process = pb.start();
-            result = new String(process.getInputStream().readAllBytes());
+            result.set(new String(process.getInputStream().readAllBytes()));
         }catch (IOException e) {
             System.out.println("Error executing ffmpeg for scene change detection: " + e.getMessage());
         }
+            motionData = Integer.parseInt(result.get().trim());
+        }, "motion-data-thread").start();
 
-        motionData = Integer.parseInt(result.trim());
+
     }
 
     private void estimatedSizeCalculation(){
@@ -275,7 +288,6 @@ public class VideoController {
 
         double estimatedSizeMB;
         double durationSec = mediaPlayer.getTotalDuration().toSeconds();
-        //todo - finish tweaking values
         if (labelQualitySettings.getText().equals("Bitrate (Mbps):")){
             estimatedSizeMB = (videoBitrateSpinner.getValue() * 1000000 * durationSec) / 8 / 1024 / 1024;
         }else {
@@ -318,25 +330,53 @@ public class VideoController {
     public ChangeListener<Duration> progressListener;
     public boolean isProgressListenerAttached = false;
 
+    private AnimationTimer progressAnimationTimer;
+
     public void setProgressBar(){
         progressSlider.setMouseTransparent(true);
 
         if (mediaPlayer == null) {
             progressBar.setProgress(0);
-        }else
+        } else {
             progressBar.setProgress(1);
+        }
 
         if (progressBar.lookup(".bar") != null) {
             progressBarColor();
         }
 
-        progressListener = (obs, oldTime, newTime) -> {
-            double progress = newTime.toMillis() / mediaPlayer.getMedia().durationProperty().get().toMillis();
-            progressSlider.setValue(progress * 100);
-        };
+        // Keep the ChangeListener for compatibility with setPoints / addPointsListeners
+        progressListener = (obs, oldTime, newTime) -> {};
 
-        mediaPlayer.currentTimeProperty().addListener(progressListener);
+        // Stop any previous timer
+        if (progressAnimationTimer != null) {
+            progressAnimationTimer.stop();
+        }
+
+        progressAnimationTimer = new AnimationTimer() {
+            @Override
+            public void handle(long now) {
+                if (mediaPlayer == null) return;
+                //todo: fix error caused by mediaPlayer.getMedia() being null for a few frames after
+                // loading a new video, which causes a NullPointerException when trying to get durationProperty.
+                // Maybe add a listener to mediaPlayer.mediaProperty() and only start the timer when media is loaded?
+                double totalMillis = mediaPlayer.getMedia().durationProperty().get().toMillis();
+                if (totalMillis <= 0) return;
+                double currentMillis = mediaPlayer.getCurrentTime().toMillis();
+                double progress = currentMillis / totalMillis;
+                progressSlider.setValue(progress * 100);
+            }
+        };
+        progressAnimationTimer.start();
         isProgressListenerAttached = true;
+    }
+
+    public void stopProgressTimer() {
+        if (progressAnimationTimer != null) {
+            progressAnimationTimer.stop();
+            progressAnimationTimer = null;
+        }
+        isProgressListenerAttached = false;
     }
 
     public void seekProgress(MouseEvent e){
@@ -368,8 +408,7 @@ public class VideoController {
                     progressSlider.setValue(currentPoint.getValue());
 
                     if (!isProgressListenerAttached) return;
-                    mediaPlayer.currentTimeProperty().removeListener(progressListener);
-                    isProgressListenerAttached = false;
+                    stopProgressTimer();
                     System.out.println("Removed listener");
                 }
             }
@@ -380,8 +419,7 @@ public class VideoController {
                     progressSlider.setValue(currentPoint.getValue());
 
                     if (!isProgressListenerAttached) return;
-                    mediaPlayer.currentTimeProperty().removeListener(progressListener);
-                    isProgressListenerAttached = false;
+                    stopProgressTimer();
                     System.out.println("Removed listener");
                 }
             }
@@ -428,8 +466,7 @@ public class VideoController {
 
         if (isProgressListenerAttached) return;
 
-        mediaPlayer.currentTimeProperty().addListener(progressListener);
-        isProgressListenerAttached = true;
+        setProgressBar();
         System.out.println("Attached again");
     }
 
@@ -504,6 +541,7 @@ public class VideoController {
         labelQualitySettings.setText(getNextQualitySetting(currentQualitySettings));
         setupQualitySettings();
         setupVideoBitrateControls();
+        estimatedSizeCalculation();
     }
 
     private String getNextQualitySetting(String current){

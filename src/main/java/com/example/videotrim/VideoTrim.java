@@ -28,7 +28,7 @@ public class VideoTrim extends Application {
         videoTrimmer = new VideoTrimmer(controller, this);
         fxmlLoader2.setController(videoTrimmer);
 
-        stage.setTitle("Video Trim Application");
+        stage.setTitle("ChibiChops");
         Image icon = new Image("img/ewajis_icon_zoomed_256.png");
         stage.getIcons().add(icon);
 
