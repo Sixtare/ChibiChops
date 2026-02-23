@@ -10,6 +10,7 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.logging.Logger;
 
 public class VideoTrimmer {
@@ -85,8 +86,8 @@ public class VideoTrimmer {
     }
     public void splitFfmpeg(String inputPath, String outputPath,
                                             double startTime, double endTime) throws IOException {
-        String startFormat = String.format("%02d:%02d", (int)startTime / 60, (int)startTime % 60);
-        String endFormat = String.format("%02d:%02d", (int)endTime / 60, (int)endTime % 60);
+        String startFormat = String.format(Locale.US, "%.3f", startTime);
+        String endFormat = String.format(Locale.US, "%.3f", endTime);
 
         String[] encoderSettings = getSettings();
         String encoder = encoderSettings[0];
@@ -216,8 +217,8 @@ public class VideoTrimmer {
         String finalUserVideoBitrate;
 
         if (labelCurrentQualitySettings.equals("Bitrate (Mbps):")) {
-            userVideoBitrate = (int) userVideoBitrate * 100;
-            finalUserVideoBitrate = userVideoBitrate + "k";
+            int bitrateKbps = (int) Math.round(userVideoBitrate * 1000.0);
+            finalUserVideoBitrate = bitrateKbps + "k";
         }else {
             finalUserVideoBitrate = String.valueOf(userVideoBitrate);
         }

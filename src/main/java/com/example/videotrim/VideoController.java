@@ -29,6 +29,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.logging.Logger;
 
 public class VideoController {
+    private static final double TRIM_MIN_GAP = 0.01;
 
     public MediaPlayer mediaPlayer;
     public String currentFilePath;
@@ -277,17 +278,33 @@ public class VideoController {
         }catch (IOException e) {
             System.out.println("Error executing ffmpeg for scene change detection: " + e.getMessage());
         }
-            motionData = Integer.parseInt(result.get().trim());
+            String raw = result.get() == null ? "" : result.get().trim();
+            if (raw.isEmpty()) {
+                motionData = 1;
+                return;
+            }
+            try {
+                motionData = Integer.parseInt(raw);
+            } catch (NumberFormatException e) {
+                System.out.println("Could not parse motion data: " + raw);
+                motionData = 1;
+            }
         }, "motion-data-thread").start();
 
 
     }
 
     private void estimatedSizeCalculation(){
-        if (currentFilePath == null) return;
+        if (currentFilePath == null || mediaPlayer == null || mediaPlayer.getMedia() == null) return;
 
         double estimatedSizeMB;
-        double durationSec = mediaPlayer.getTotalDuration().toSeconds();
+        double totalDurationSec = mediaPlayer.getTotalDuration().toSeconds();
+        if (totalDurationSec <= 0 || Double.isNaN(totalDurationSec) || Double.isInfinite(totalDurationSec)) return;
+
+        double startDurationSec = Math.max(0.0, (startPoint.getValue() / 100.0) * totalDurationSec);
+        double endDurationSec = Math.max(startDurationSec, (endPoint.getValue() / 100.0) * totalDurationSec);
+        double durationSec = Math.max(0.001, endDurationSec - startDurationSec);
+
         if (labelQualitySettings.getText().equals("Bitrate (Mbps):")){
             estimatedSizeMB = (videoBitrateSpinner.getValue() * 1000000 * durationSec) / 8 / 1024 / 1024;
         }else {
@@ -377,8 +394,25 @@ public class VideoController {
 
     @FXML private Slider startPoint;
     @FXML private Slider endPoint;
+    private ChangeListener<Number> startPointListener;
+    private ChangeListener<Number> endPointListener;
     public void addPointsListeners(Slider currentPoint){
-        currentPoint.valueProperty().addListener(((observableValue, oldValue, newValue) ->{
+        ChangeListener<Number> listener = (observableValue, oldValue, newValue) ->{
+            double value = newValue.doubleValue();
+            if (currentPoint == startPoint) {
+                double maxStart = endPoint.getValue() - TRIM_MIN_GAP;
+                if (value > maxStart) {
+                    currentPoint.setValue(Math.max(currentPoint.getMin(), maxStart));
+                    return;
+                }
+            } else if (currentPoint == endPoint) {
+                double minEnd = startPoint.getValue() + TRIM_MIN_GAP;
+                if (value < minEnd) {
+                    currentPoint.setValue(Math.min(currentPoint.getMax(), minEnd));
+                    return;
+                }
+            }
+
             estimatedSizeCalculation();
             progressBarColor();
 
@@ -407,11 +441,27 @@ public class VideoController {
                     System.out.println("Removed listener");
                 }
             }
-        }));
+        };
+
+        currentPoint.valueProperty().addListener(listener);
+        if (currentPoint == startPoint) {
+            startPointListener = listener;
+        } else if (currentPoint == endPoint) {
+            endPointListener = listener;
+        }
     }
 
     public void setPoints(){
         if (mediaPlayer == null) return;
+
+        if (startPointListener != null) {
+            startPoint.valueProperty().removeListener(startPointListener);
+            startPointListener = null;
+        }
+        if (endPointListener != null) {
+            endPoint.valueProperty().removeListener(endPointListener);
+            endPointListener = null;
+        }
 
         addPointsListeners(startPoint);
         startPoint.setOnMouseReleased(ev -> {
@@ -581,7 +631,7 @@ public class VideoController {
         if (encoderChangeListener != null) return;
 
         encoderChangeListener = (observable, oldValue, newValue) -> {
-            if (newValue.equals("Original (copy)")){
+            if ("Original (copy)".equals(newValue)){
                 buttonQualitySettings.setDisable(true);
                 videoBitrateSpinner.setDisable(true);
                 videoBitrateSlider.setDisable(true);
