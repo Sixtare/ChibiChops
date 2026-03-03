@@ -13,14 +13,16 @@ import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
-import javafx.scene.media.MediaPlayer;
-import javafx.scene.media.MediaView;
 import javafx.scene.Cursor;
 import javafx.beans.binding.DoubleBinding;
 import javafx.stage.FileChooser;
 import javafx.stage.FileChooser.ExtensionFilter;
 import javafx.stage.Window;
 import javafx.util.Duration;
+import uk.co.caprica.vlcj.factory.MediaPlayerFactory;
+import uk.co.caprica.vlcj.javafx.videosurface.ImageViewVideoSurface;
+import uk.co.caprica.vlcj.player.base.MediaPlayerEventAdapter;
+import uk.co.caprica.vlcj.player.embedded.EmbeddedMediaPlayer;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -31,11 +33,22 @@ import java.util.logging.Logger;
 public class VideoController {
     private static final double TRIM_MIN_GAP = 0.01;
 
-    public MediaPlayer mediaPlayer;
+    // Removed: public MediaPlayer mediaPlayer;
     public String currentFilePath;
     private VideoTrim videoTrim;
     private int videoBitrate;
     private int motionData;
+
+    // VLCj trim points (in milliseconds) replacing mediaPlayer.setStartTime/setStopTime
+    public long trimStartMs = 0;
+    public long trimStopMs  = 0;
+    // Total duration of the loaded media in milliseconds
+    public long totalDurationMs = 0;
+
+    // Smooth progress interpolation: updated by VLCj timeChanged event
+    private volatile long lastVlcTimeMs = 0;
+    private volatile long lastVlcEventNano = 0;
+    private volatile boolean vlcIsPlaying = false;
 
     public static final Logger LOGGER = Logger.getLogger(VideoController.class.getName());
     public boolean videoHasEnded;
@@ -44,87 +57,124 @@ public class VideoController {
         this.videoTrim = videoTrim;
     }
 
-    @FXML public MediaView mediaView;
     @FXML public Button playButton;
     @FXML public StackPane videoContainer;
     @FXML public BorderPane borderPane;
 
     public void updateCursorOnHover(MouseEvent event) {
         if (videoContainer == null) return;
-        
-        if (mediaPlayer == null) {
+        if (vlcjPlayer == null || currentFilePath == null) {
             videoContainer.setCursor(Cursor.HAND);
         } else {
             videoContainer.setCursor(Cursor.DEFAULT);
         }
     }
-    
+
     public void play(){
-        if (mediaPlayer == null) {
+        if (vlcjPlayer == null) return;
+
+        if (videoHasEnded){
+            vlcjPlayer.controls().play();
+            vlcjPlayer.controls().setTime(trimStartMs);
+            videoHasEnded = false;
             return;
         }
-
-        if (videoHasEnded) {
-            mediaPlayer.seek(new Duration(mediaPlayer.getStartTime().toMillis()));
-            videoHasEnded = false;
+        if (!vlcjPlayer.status().isPlaying()){
+            vlcjPlayer.controls().play();
             playButton.setText("⏸");
-        }
-        //Unpauses the video
-        else if (mediaPlayer.getStatus() == MediaPlayer.Status.PAUSED || mediaPlayer.getStatus() == MediaPlayer.Status.READY){
-            mediaPlayer.play();
-            playButton.setText("⏸");
-        }
-        //Pauses the video
-        else if(mediaPlayer.getStatus() == MediaPlayer.Status.PLAYING){
-            mediaPlayer.pause();
+        } else {
+            vlcjPlayer.controls().pause();
             playButton.setText("▶");
         }
-
     }
+
+    @FXML private ImageView vlcjContainer;
+    MediaPlayerFactory factory = new MediaPlayerFactory();
+    EmbeddedMediaPlayer vlcjPlayer = factory.mediaPlayers().newEmbeddedMediaPlayer();
 
     public void fileSelect(){
         FileChooser fileChooser = new FileChooser();
         fileChooser.setTitle("Select Video File");
-        fileChooser.getExtensionFilters().add(new ExtensionFilter("Video Files", "*.mp4"));
+        fileChooser.getExtensionFilters().add(new ExtensionFilter("Video Files", "*.mp4", "*.avi", "*.mkv", "*.mov", "*.flv", "*.wmv", "*.flac", "*.webm"));
         fileChooser.setInitialDirectory(new File(System.getProperty("user.home") + "\\Desktop"));
 
         File selectedFile = fileChooser.showOpenDialog(Window.getWindows().getFirst());
 
         if (selectedFile != null) {
             System.out.println("Selected file: " + selectedFile.getAbsolutePath());
-            String filePath = selectedFile.getPath();
+            currentFilePath = selectedFile.getPath();
 
-            getVideoBitrate(filePath);
+            getVideoBitrate(currentFilePath);
             setupControls();
 
-            new VideoPlayer(this).playVideo(filePath);
-            setPoints();
-            getMotionData();
+            vlcjPlayer.videoSurface().set(new ImageViewVideoSurface(vlcjContainer));
+            vlcjPlayer.media().play(currentFilePath);
+            setupMediaViewBinding(vlcjContainer);
+
+            // Wait briefly for VLC to parse duration, then finish setup
+            new Thread(() -> {
+                try { Thread.sleep(800); } catch (InterruptedException ignored) {}
+                totalDurationMs = vlcjPlayer.media().info().duration();
+                trimStartMs = 0;
+                trimStopMs  = totalDurationMs;
+                javafx.application.Platform.runLater(() -> {
+                    setPoints();
+                    setProgressBar();
+                    playButton.setText("⏸");
+
+                });
+
+            }, "vlcj-init-thread").start();
 
         } else {
             System.out.println("File selection cancelled.");
         }
     }
 
-
     @FXML public ImageView imageSelectFile;
     @FXML public Button trimButton;
 
     @FXML
     public void initialize() {
-        // Bind the select-file image to the video container size so it never overflows
         imageSelectFile.fitWidthProperty().bind(videoContainer.widthProperty());
         imageSelectFile.fitHeightProperty().bind(videoContainer.heightProperty());
 
-        // Ensure progressSlider moves smoothly (no snapping)
         progressSlider.setSnapToTicks(false);
         progressSlider.setBlockIncrement(0.01);
         progressSlider.setMajorTickUnit(0.01);
         progressSlider.setMinorTickCount(0);
+
+        // Feed interpolation fields from VLCj events (fires on VLC internal thread, not FX thread)
+        vlcjPlayer.events().addMediaPlayerEventListener(new MediaPlayerEventAdapter() {
+            @Override
+            public void timeChanged(uk.co.caprica.vlcj.player.base.MediaPlayer mediaPlayer, long newTime) {
+                lastVlcTimeMs    = newTime;
+                lastVlcEventNano = System.nanoTime();
+            }
+            @Override
+            public void playing(uk.co.caprica.vlcj.player.base.MediaPlayer mediaPlayer) {
+                vlcIsPlaying     = true;
+                lastVlcEventNano = System.nanoTime();
+            }
+            @Override
+            public void paused(uk.co.caprica.vlcj.player.base.MediaPlayer mediaPlayer) {
+                vlcIsPlaying  = false;
+                lastVlcTimeMs = mediaPlayer.status().time();
+            }
+            @Override
+            public void stopped(uk.co.caprica.vlcj.player.base.MediaPlayer mediaPlayer) {
+                vlcIsPlaying = false;
+            }
+            @Override
+            public void finished(uk.co.caprica.vlcj.player.base.MediaPlayer mediaPlayer) {
+                vlcIsPlaying = false;
+            }
+        });
     }
 
     private void setupControls() {
-        if (mediaPlayer != null) mediaPlayer.dispose();
+        // Stop any currently playing media
+        if (currentFilePath != null) vlcjPlayer.controls().stop();
 
         imageSelectFile.setVisible(false);
 
@@ -148,6 +198,8 @@ public class VideoController {
 
         setupVideoBitrateControls();
     }
+
+
 
     @FXML public Slider videoBitrateSlider;
     @FXML public Spinner<Double> videoBitrateSpinner;
@@ -214,7 +266,8 @@ public class VideoController {
         switch (currentQualitySettings){
             case "Bitrate (Mbps):":
                 minValue = 1.0;
-                maxValue = videoBitrate / 1000000.0;
+                maxValue = (videoBitrate > 0) ? videoBitrate / 1000000.0 : 100.0; // fallback to 100 Mbps if bitrate unknown
+                if (maxValue < minValue) maxValue = minValue;
                 startValue = maxValue;
                 deltaValue = 0.1;
                 return new double[]{minValue, maxValue, startValue, deltaValue};
@@ -295,11 +348,10 @@ public class VideoController {
     }
 
     private void estimatedSizeCalculation(){
-        if (currentFilePath == null || mediaPlayer == null || mediaPlayer.getMedia() == null) return;
+        if (currentFilePath == null || totalDurationMs <= 0) return;
 
         double estimatedSizeMB;
-        double totalDurationSec = mediaPlayer.getTotalDuration().toSeconds();
-        if (totalDurationSec <= 0 || Double.isNaN(totalDurationSec) || Double.isInfinite(totalDurationSec)) return;
+        double totalDurationSec = totalDurationMs / 1000.0;
 
         double startDurationSec = Math.max(0.0, (startPoint.getValue() / 100.0) * totalDurationSec);
         double endDurationSec = Math.max(startDurationSec, (endPoint.getValue() / 100.0) * totalDurationSec);
@@ -307,39 +359,35 @@ public class VideoController {
 
         if (labelQualitySettings.getText().equals("Bitrate (Mbps):")){
             estimatedSizeMB = (videoBitrateSpinner.getValue() * 1000000 * durationSec) / 8 / 1024 / 1024;
-        }else {
+        } else {
             double reductionFactor;
             if (motionData == 0) {
-                reductionFactor = 0.3; // Stable footage
+                reductionFactor = 0.3;
             } else if (motionData == 1) {
-                reductionFactor = 0.6; // Moderate editing
+                reductionFactor = 0.6;
             } else {
-                reductionFactor = 0.8; // Heavy editing
+                reductionFactor = 0.8;
             }
-            double crfCompressionRate = 8; // Approximate compression rate from CRF 18 to 28
+            double crfCompressionRate = 8;
             double crfCompression = 1 - (videoBitrateSpinner.getValue() - valueFactory.getMin()) * crfCompressionRate / 100;
-
             estimatedSizeMB = (((videoBitrate * durationSec) / 8 / 1024 / 1024) * reductionFactor) * crfCompression;
         }
 
         javafx.application.Platform.runLater(() ->
             estimatedSize.setText(String.format("%.2f MB", estimatedSizeMB))
         );
-
     }
 
     @FXML private ProgressBar progressBar;
     @FXML private Slider progressSlider;
 
-    public ChangeListener<Duration> progressListener;
     public boolean isProgressListenerAttached = false;
-
     private AnimationTimer progressAnimationTimer;
 
     public void setProgressBar(){
         progressSlider.setMouseTransparent(true);
 
-        if (mediaPlayer == null) {
+        if (currentFilePath == null) {
             progressBar.setProgress(0);
         } else {
             progressBar.setProgress(1);
@@ -349,7 +397,6 @@ public class VideoController {
             progressBarColor();
         }
 
-        // Stop any previous timer
         if (progressAnimationTimer != null) {
             progressAnimationTimer.stop();
         }
@@ -357,15 +404,28 @@ public class VideoController {
         progressAnimationTimer = new AnimationTimer() {
             @Override
             public void handle(long now) {
-                if (mediaPlayer == null) return;
-                if (mediaPlayer.getMedia() == null) return;
-                Duration total = mediaPlayer.getMedia().durationProperty().get();
-                if (total == null || total.isUnknown() || total.isIndefinite()) return;
-                double totalMillis = total.toMillis();
-                if (totalMillis <= 0) return;
-                double currentMillis = mediaPlayer.getCurrentTime().toMillis();
-                double progress = currentMillis / totalMillis;
-                progressSlider.setValue(progress * 100);
+                if (totalDurationMs <= 0) return;
+
+                long displayMs;
+                if (vlcIsPlaying && lastVlcEventNano > 0) {
+                    // Interpolate: add wall-clock elapsed time since the last VLCj event
+                    long elapsedMs = (now - lastVlcEventNano) / 1_000_000L;
+                    displayMs = Math.min(lastVlcTimeMs + elapsedMs, totalDurationMs);
+                } else {
+                    displayMs = lastVlcTimeMs;
+                }
+
+                double progress = (double) displayMs / totalDurationMs;
+                double newSliderValue = progress * 100;
+
+                // Pause at end-point (replaces the old recursive ChangeListener)
+                if (newSliderValue >= endPoint.getValue() && vlcIsPlaying) {
+                    vlcjPlayer.controls().pause();
+                    videoHasEnded = true;
+                    newSliderValue = endPoint.getValue();
+                }
+
+                progressSlider.setValue(newSliderValue);
             }
         };
         progressAnimationTimer.start();
@@ -381,23 +441,27 @@ public class VideoController {
     }
 
     public void seekProgress(MouseEvent e){
-        if (mediaPlayer == null) return;
-        if (progressBar == null) return;
+        if (currentFilePath == null || progressBar == null) return;
 
         double dx = e.getX();
         double dwidth = progressBar.getWidth();
-        double progression = (dx / dwidth);
-        int milliseconds = (int) (progression * mediaPlayer.getMedia().durationProperty().getValue().toMillis());
-        Duration duration = new Duration(milliseconds);
-        mediaPlayer.seek(duration);
+        double progression = dx / dwidth;
+        long seekMs = (long) (progression * totalDurationMs);
+
+        lastVlcTimeMs    = seekMs;
+        lastVlcEventNano = System.nanoTime();
+
+        vlcjPlayer.controls().setTime(seekMs);
     }
 
     @FXML private Slider startPoint;
     @FXML private Slider endPoint;
     private ChangeListener<Number> startPointListener;
     private ChangeListener<Number> endPointListener;
+
+    //todo - fix endpoint loop video
     public void addPointsListeners(Slider currentPoint){
-        ChangeListener<Number> listener = (observableValue, oldValue, newValue) ->{
+        ChangeListener<Number> listener = (observableValue, oldValue, newValue) -> {
             double value = newValue.doubleValue();
             if (currentPoint == startPoint) {
                 double maxStart = endPoint.getValue() - TRIM_MIN_GAP;
@@ -416,26 +480,22 @@ public class VideoController {
             estimatedSizeCalculation();
             progressBarColor();
 
-            float totalMillis = (float) mediaPlayer.getMedia().durationProperty().getValue().toMillis();
-            Duration currentPointDuration = new Duration((totalMillis * (currentPoint.getValue() / 100)));
+            if (totalDurationMs <= 0) return;
 
             if (currentPoint == startPoint) {
-                mediaPlayer.setStartTime(currentPointDuration);
+                trimStartMs = (long) ((startPoint.getValue() / 100.0) * totalDurationMs);
 
                 if (currentPoint.getValue() >= progressSlider.getValue()) {
                     progressSlider.setValue(currentPoint.getValue());
-
                     if (!isProgressListenerAttached) return;
                     stopProgressTimer();
                     System.out.println("Removed listener");
                 }
-            }
-            else if (currentPoint == endPoint) {
-                mediaPlayer.setStopTime(currentPointDuration);
+            } else if (currentPoint == endPoint) {
+                trimStopMs = (long) ((endPoint.getValue() / 100.0) * totalDurationMs);
 
                 if (currentPoint.getValue() <= progressSlider.getValue()) {
                     progressSlider.setValue(currentPoint.getValue());
-
                     if (!isProgressListenerAttached) return;
                     stopProgressTimer();
                     System.out.println("Removed listener");
@@ -452,7 +512,7 @@ public class VideoController {
     }
 
     public void setPoints(){
-        if (mediaPlayer == null) return;
+        if (currentFilePath == null) return;
 
         if (startPointListener != null) {
             startPoint.valueProperty().removeListener(startPointListener);
@@ -471,35 +531,41 @@ public class VideoController {
 
         addPointsListeners(endPoint);
         endPoint.setOnMouseReleased(ev -> {
-            if (endPoint.getValue() >= progressSlider.getValue()) {
-                if (videoHasEnded){
-                    setPointsBehaviour(endPoint);
-                }
+            if (!isProgressListenerAttached) {
+                setPointsBehaviour(endPoint);
+            }else{
+                vlcjPlayer.controls().play();
+                playButton.setText("⏸");
             }
         });
     }
 
     private void setPointsBehaviour(Slider currentPoint){
-        float totalMillis = (float) mediaPlayer.getMedia().durationProperty().getValue().toMillis();
-        Duration startDuration = new Duration((totalMillis * (startPoint.getValue() / 100)));
-        double seekTime = ((progressSlider.getValue() * totalMillis) / 100);
+        if (totalDurationMs <= 0) return;
+        long startSeekMs = (long) ((startPoint.getValue() / 100.0) * totalDurationMs);
+        long endSeekMs = (long) ((endPoint.getValue() / 100.0) * totalDurationMs);
+        long currentSeekMs = (long) ((progressSlider.getValue() / 100.0) * totalDurationMs);
 
         if (currentPoint == startPoint) {
             if (currentPoint.getValue() >= progressSlider.getValue()) {
-                mediaPlayer.seek(new Duration(startDuration.toMillis()));
-            }else{
-                mediaPlayer.seek(new Duration(seekTime));
-                mediaPlayer.play();
+                vlcjPlayer.controls().setTime(startSeekMs);
+            } else {
+                vlcjPlayer.controls().setTime(currentSeekMs);
+                vlcjPlayer.controls().play();
             }
-        }
-        else if (currentPoint == endPoint) {
-            mediaPlayer.seek(new Duration(seekTime));
-            videoHasEnded = false;
-            playButton.setText("⏸");
+        } else if (currentPoint == endPoint) {
+            if(currentPoint.getValue() <= progressSlider.getValue()) {
+                vlcjPlayer.controls().setTime(endSeekMs);
+                vlcjPlayer.controls().pause();
+                playButton.setText("⏸");
+            //todo arrumar loop video os videohasended
+            }else if(videoHasEnded){
+                vlcjPlayer.controls().play();
+                videoHasEnded = false;
+            }
         }
 
         if (isProgressListenerAttached) return;
-
         setProgressBar();
         System.out.println("Attached again");
     }
@@ -510,11 +576,11 @@ public class VideoController {
     }
 
     public void muteVideo(MouseEvent e){
-        if (mediaPlayer == null) return;
-        mediaPlayer.setMute(!mediaPlayer.isMute());
+        if (currentFilePath == null) return;
+        vlcjPlayer.audio().mute();
 
         if (e.getSource() instanceof Label clickedLabel) {
-            if (mediaPlayer.isMute()) {
+            if (vlcjPlayer.audio().isMute()) {
                 clickedLabel.setText("🔇");
             } else {
                 clickedLabel.setText("🔊");
@@ -524,25 +590,24 @@ public class VideoController {
 
     @FXML public Slider volume;
     public void setVolume(){
-        if (mediaPlayer == null) return;
-        mediaPlayer.setVolume((volume.getValue() / 100));
+        if (currentFilePath == null) return;
+        // VLCj volume is 0-200 (100 = normal)
+        vlcjPlayer.audio().setVolume((int) volume.getValue());
     }
 
     public void scrollSetVolume(ScrollEvent e){
-        if (mediaPlayer == null) return;
+        if (currentFilePath == null) return;
 
         double delta = e.getDeltaY();
-        double currentVolume = mediaPlayer.getVolume() * 100;
-        double newVolume = currentVolume + (delta > 0 ? 5 : -5);
-        newVolume = Math.max(0, Math.min(100, newVolume));
-
-        mediaPlayer.setVolume(newVolume / 100);
+        int currentVolume = vlcjPlayer.audio().volume(); // 0-200
+        int newVolume = (int) Math.max(0, Math.min(200, currentVolume + (delta > 0 ? 5 : -5)));
+        vlcjPlayer.audio().setVolume(newVolume);
         volume.setValue(newVolume);
     }
 
     Label timeOnHover = new Label();
     public void hoverShowDuration(MouseEvent e){
-        if (mediaPlayer == null) return;
+        if (currentFilePath == null || totalDurationMs <= 0) return;
 
         timeOnHover.setStyle("-fx-background-color: rgba(0, 0, 0, 0.8); -fx-text-fill: white;" +
                 "-fx-animated: fadeIn 0.2s ease-in-out; -fx-padding: 5px; -fx-border-radius: 5px; -fx-background-radius: 5px;");
@@ -555,9 +620,9 @@ public class VideoController {
 
             double dx = e.getX();
             double dwidth = progressBar.getWidth();
-            double progression = (dx / dwidth);
-            int milliseconds = (int) (progression * mediaPlayer.getMedia().durationProperty().getValue().toMillis());
-            int seconds = milliseconds / 1000;
+            double progression = dx / dwidth;
+            long milliseconds = (long) (progression * totalDurationMs);
+            int seconds = (int) (milliseconds / 1000);
             timeOnHover.setText(String.format("%02d:%02d", seconds / 60, seconds % 60));
 
             timeOnHover.setTranslateX(e.getX() - bar.getWidth() / 2);
@@ -566,8 +631,8 @@ public class VideoController {
 
             bar.setOnMouseExited(ev -> stackPane.getChildren().remove(timeOnHover));
         }
-
     }
+
     @FXML private Button buttonQualitySettings;
     @FXML public Label labelQualitySettings;
     public void changeQualitySettings(){
@@ -589,7 +654,7 @@ public class VideoController {
         }
     }
 
-    public void setupMediaViewBinding() {
+    public void setupMediaViewBinding(ImageView mediaView) {
         if (mediaView == null || mediaView.getScene() == null) return;
 
         if (mediaView.fitWidthProperty().isBound()) {

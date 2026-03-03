@@ -3,7 +3,6 @@ package com.example.videotrim;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.control.ProgressBar;
-import javafx.util.Duration;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.IOException;
@@ -30,25 +29,13 @@ public class VideoTrimmer {
             LOGGER.warning("Nenhum vídeo carregado para trimar.");
             return;
         }
-        if (videoController.mediaPlayer == null) {
-            LOGGER.warning("MediaPlayer não inicializado.");
+        if (videoController.totalDurationMs <= 0) {
+            LOGGER.warning("Duração do vídeo indisponível.");
             return;
         }
 
-        long startMs = (long) videoController.mediaPlayer.getStartTime().toMillis();
-
-        Duration stopDuration = videoController.mediaPlayer.getStopTime();
-        long stopMs;
-        if (stopDuration == null || stopDuration.isUnknown() || stopDuration.toMillis() <= 0) {
-            if (videoController.mediaPlayer.getMedia() != null && videoController.mediaPlayer.getMedia().getDuration() != null) {
-                stopMs = (long) videoController.mediaPlayer.getMedia().getDuration().toMillis();
-            } else {
-                LOGGER.warning("Stop time desconhecido e duração da mídia indisponível.");
-                return;
-            }
-        } else {
-            stopMs = (long) stopDuration.toMillis();
-        }
+        long startMs = videoController.trimStartMs;
+        long stopMs  = videoController.trimStopMs > 0 ? videoController.trimStopMs : videoController.totalDurationMs;
 
         if (stopMs <= startMs) {
             LOGGER.warning("Stop time é menor ou igual ao start time. Nada a cortar.");
@@ -156,7 +143,7 @@ public class VideoTrimmer {
                                 // plain seconds format
                                 totalSeconds = Double.parseDouble(timeValue);
                             }
-                            double clipDuration = videoController.mediaPlayer.getTotalDuration().toSeconds();
+                            double clipDuration = videoController.totalDurationMs / 1000.0;
                             double progress = totalSeconds / clipDuration;
                             Platform.runLater(() -> encodingProgress.setProgress(progress));
                         } catch (NumberFormatException ex) {
