@@ -1,6 +1,5 @@
 package com.example.videotrim;
 
-import javafx.animation.AnimationTimer;
 import javafx.application.Platform;
 import javafx.beans.value.ChangeListener;
 import javafx.collections.FXCollections;
@@ -46,9 +45,7 @@ public class VideoController {
     // Total duration of the loaded media in milliseconds
     public long totalDurationMs = 0;
 
-    // Smooth progress interpolation: updated by VLCj timeChanged event
     private volatile long lastVlcTimeMs = 0;
-    private volatile long lastVlcEventNano = 0;
     private volatile boolean vlcIsPlaying = false;
 
     public static final Logger LOGGER = Logger.getLogger(VideoController.class.getName());
@@ -77,7 +74,7 @@ public class VideoController {
         if (vlcjPlayer.status().state() == State.PLAYING) {
             vlcjPlayer.controls().pause();
         }
-        else if(vlcjPlayer.status().state() == State.PAUSED && videoHasEnded){
+        else if(videoHasEnded){
             videoHasEnded = false;
             vlcjPlayer.controls().setTime(trimStartMs);
             vlcjPlayer.controls().play();
@@ -145,13 +142,27 @@ public class VideoController {
         vlcjPlayer.events().addMediaPlayerEventListener(new MediaPlayerEventAdapter() {
             @Override
             public void timeChanged(uk.co.caprica.vlcj.player.base.MediaPlayer mediaPlayer, long newTime) {
-                lastVlcTimeMs    = newTime;
-                lastVlcEventNano = System.nanoTime();
+                lastVlcTimeMs = newTime;
+                if (!isProgressListenerAttached || totalDurationMs <= 0) return;
+                Platform.runLater(() -> {
+                    double newSliderValue = (double) newTime / totalDurationMs * 100;
+                    newSliderValue = Math.max(startPoint.getValue(), Math.min(endPoint.getValue(), newSliderValue));
+
+                    if (newSliderValue >= endPoint.getValue() && vlcIsPlaying && !videoHasEnded) {
+                        videoHasEnded = true;
+                        vlcjPlayer.controls().pause();
+                        progressSlider.setValue(endPoint.getValue());
+                        return;
+                    }
+
+                    if (!videoHasEnded) {
+                        progressSlider.setValue(newSliderValue);
+                    }
+                });
             }
             @Override
             public void playing(uk.co.caprica.vlcj.player.base.MediaPlayer mediaPlayer) {
-                vlcIsPlaying     = true;
-                lastVlcEventNano = System.nanoTime();
+                vlcIsPlaying = true;
                 Platform.runLater(() -> playButton.setText("⏸"));
             }
             @Override
@@ -190,12 +201,15 @@ public class VideoController {
         endPoint.setDisable(false);
         presetComboBox.setDisable(false);
         encoderComboBox.setDisable(false);
+        currentFormatComboBox.setDisable(false);
+        targetFormatComboBox.setDisable(false);
         trimButton.setDisable(false);
         progressSlider.setDisable(false);
 
         progressSlider.setValue(0);
 
         setupVideoBitrateControls();
+        setupFormatChoiceBox();
     }
 
 
@@ -380,7 +394,6 @@ public class VideoController {
     @FXML private Slider progressSlider;
 
     public boolean isProgressListenerAttached = false;
-    private AnimationTimer progressAnimationTimer;
 
     public void setProgressBar(){
         progressSlider.setMouseTransparent(true);
@@ -395,48 +408,10 @@ public class VideoController {
             progressBarColor();
         }
 
-        if (progressAnimationTimer != null) {
-            progressAnimationTimer.stop();
-        }
-
-        progressAnimationTimer = new AnimationTimer() {
-            @Override
-            public void handle(long now) {
-                if (totalDurationMs <= 0) return;
-
-                long displayMs;
-                if (vlcIsPlaying && lastVlcEventNano > 0) {
-                    // Interpolate: add wall-clock elapsed time since the last VLCj event
-                    long elapsedMs = (now - lastVlcEventNano) / 1_000_000L;
-                    displayMs = Math.min(lastVlcTimeMs + elapsedMs, totalDurationMs);
-                } else {
-                    displayMs = lastVlcTimeMs;
-                }
-
-                double progress = (double) displayMs / totalDurationMs;
-                double newSliderValue = progress * 100;
-
-                // Clamp to trim range
-                newSliderValue = Math.max(startPoint.getValue(), Math.min(endPoint.getValue(), newSliderValue));
-
-                // Pause at end-point (replaces the old recursive ChangeListener)
-                if (newSliderValue >= endPoint.getValue() && vlcIsPlaying) {
-                    vlcjPlayer.controls().pause();
-                    videoHasEnded = true;
-                }
-
-                progressSlider.setValue(newSliderValue);
-            }
-        };
-        progressAnimationTimer.start();
         isProgressListenerAttached = true;
     }
 
     public void stopProgressTimer() {
-        if (progressAnimationTimer != null) {
-            progressAnimationTimer.stop();
-            progressAnimationTimer = null;
-        }
         isProgressListenerAttached = false;
     }
 
@@ -451,9 +426,7 @@ public class VideoController {
         // Clamp to trim range
         seekMs = Math.max(trimStartMs, Math.min(trimStopMs, seekMs));
 
-        lastVlcTimeMs    = seekMs;
-        lastVlcEventNano = System.nanoTime();
-
+        lastVlcTimeMs = seekMs;
         vlcjPlayer.controls().setTime(seekMs);
 
         // Also clamp the slider immediately so it doesn't visually jump outside trim bounds
@@ -677,20 +650,9 @@ public class VideoController {
     }
 
     public void testing(){
-        //ffmpeg -i input.mp4 -vf "select='gt(scene,0.4)',showinfo" -f null - 2>&1 | findstr "pts_time:" | find /c ":"
-        String command = "ffmpeg -i \"" + currentFilePath + "\" -vf \"select='gt(scene,0.4)',showinfo\" -f null - 2>&1 | findstr \"pts_time:\" | find /c \":\"";
 
-        String result = "";
-        ProcessBuilder pb = new ProcessBuilder("cmd", "/c", command);
+        System.out.println(currentFilePath);
 
-        try{
-            Process process = pb.start();
-            result = new String(process.getInputStream().readAllBytes());
-        }catch (IOException e) {
-            System.out.println("Error executing ffmpeg for scene change detection: " + e.getMessage());
-        }
-
-        System.out.println(result);
     }
 
     @FXML public ComboBox<String> encoderComboBox;
@@ -788,6 +750,28 @@ public class VideoController {
                 "Faster presets have lower compression efficiency, \n" +
                 "while slower presets have better compression but take more time to encode. \n" +
                 "This setting is ignored for hardware encoders."));
+    }
+
+    @FXML public ComboBox<String> currentFormatComboBox;
+    @FXML public ComboBox<String> targetFormatComboBox;
+    public void setupFormatChoiceBox(){
+        ObservableList<String> items = FXCollections.observableArrayList(
+                "mp4",
+                "mkv",
+                "avi",
+                "mov",
+                "flv",
+                "wmv",
+                "flac",
+                "webm"
+        );
+
+        int lastDotIndex = currentFilePath.lastIndexOf('.');
+        String videoFormat = lastDotIndex == -1 || lastDotIndex == 0 ? "" : currentFilePath.substring(lastDotIndex + 1);
+        currentFormatComboBox.setValue(videoFormat);
+
+        targetFormatComboBox.setItems(items);
+        targetFormatComboBox.setValue("");
     }
 
     private void progressBarColor(){

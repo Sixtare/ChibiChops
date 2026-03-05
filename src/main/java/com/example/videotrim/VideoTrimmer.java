@@ -52,9 +52,13 @@ public class VideoTrimmer {
         String name = inFile.getName();
         String baseName = name;
         String encoderName = videoController.encoderComboBox.getValue();
+
+        String currentFormat = videoController.currentFormatComboBox.getValue();
+        String targetFormat = videoController.targetFormatComboBox.getValue();
+        String formatName = targetFormat.isEmpty() ? currentFormat : targetFormat;
         int dot = name.lastIndexOf('.');
         if (dot > 0) baseName = name.substring(0, dot);
-        String outName = baseName + "-trimmed-" + startMs + "-" + stopMs + "-" + encoderName + ".mp4";
+        String outName = baseName + "-trimmed-" + startMs + "-" + stopMs + "-" + encoderName + "." + formatName.toLowerCase();
         String outPath = (parent != null ? parent + File.separator : "") + outName;
 
         LOGGER.info("Iniciando trim: " + videoController.currentFilePath + " -> " + outPath + " (" + startMs + " ms -> " + stopMs + " ms)");
@@ -83,7 +87,7 @@ public class VideoTrimmer {
         String userPreset = videoController.presetComboBox.getValue().toLowerCase();
 
         System.out.println(encoder);
-
+        //todo: fix webm and flac conversion
         List<String> command = new ArrayList<>();
         command.add("ffmpeg");
         command.add("-ss");

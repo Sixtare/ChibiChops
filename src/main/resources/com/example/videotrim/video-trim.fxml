@@ -133,6 +133,14 @@
                   <ComboBox fx:id="presetComboBox" disable="true" prefWidth="160.0" />
                </children>
             </VBox>
+            <VBox alignment="TOP_CENTER" spacing="6.0" styleClass="control-section">
+               <children>
+                  <Label styleClass="section-title" text="Current" />
+                  <ComboBox fx:id="currentFormatComboBox" disable="true" prefWidth="160.0" />
+                  <Label styleClass="section-title" text="Target" />
+                  <ComboBox fx:id="targetFormatComboBox" disable="true" prefWidth="160.0" />
+               </children>
+            </VBox>
             <Region VBox.vgrow="ALWAYS" />
             <Button fx:id="trimButton" disable="true" maxWidth="120.0" mnemonicParsing="false" onAction="#trimVideo" styleClass="trim-button" text="Trim Video">
                <font>
