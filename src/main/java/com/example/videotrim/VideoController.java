@@ -202,6 +202,7 @@ public class VideoController {
         presetComboBox.setDisable(false);
         encoderComboBox.setDisable(false);
         currentFormatComboBox.setDisable(false);
+        currentFormatComboBox.setMouseTransparent(true);
         targetFormatComboBox.setDisable(false);
         trimButton.setDisable(false);
         progressSlider.setDisable(false);

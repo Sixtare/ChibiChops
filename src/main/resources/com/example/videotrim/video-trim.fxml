@@ -136,7 +136,7 @@
             <VBox alignment="TOP_CENTER" spacing="6.0" styleClass="control-section">
                <children>
                   <Label styleClass="section-title" text="Current" />
-                  <ComboBox fx:id="currentFormatComboBox" disable="true" prefWidth="160.0" />
+                  <ComboBox fx:id="currentFormatComboBox" disable="true" prefWidth="160.0" styleClass="no-selection-combo-box" />
                   <Label styleClass="section-title" text="Target" />
                   <ComboBox fx:id="targetFormatComboBox" disable="true" prefWidth="160.0" />
                </children>

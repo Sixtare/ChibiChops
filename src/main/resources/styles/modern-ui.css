@@ -428,6 +428,12 @@
     -fx-cursor: hand;
 }
 
+.no-selection-combo-box .arrow-button, .no-selection-combo-box .arrow {
+    -fx-max-width: 0px;
+    -fx-min-width: 0px;
+    -fx-padding: 0px;
+}
+
 .combo-box:hover, .combo-box:focused {
     -fx-border-color: #FF85A1;
 }
