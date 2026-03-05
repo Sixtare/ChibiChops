@@ -91,7 +91,7 @@ public class VideoController {
     public void fileSelect(){
         FileChooser fileChooser = new FileChooser();
         fileChooser.setTitle("Select Video File");
-        fileChooser.getExtensionFilters().add(new ExtensionFilter("Video Files", "*.mp4", "*.avi", "*.mkv", "*.mov", "*.flv", "*.wmv", "*.flac", "*.webm"));
+        fileChooser.getExtensionFilters().add(new ExtensionFilter("Video Files", "*.mp4", "*.avi", "*.mkv", "*.mov", "*.flv", "*.wmv", "*.webm"));
         fileChooser.setInitialDirectory(new File(System.getProperty("user.home") + "\\Desktop"));
 
         File selectedFile = fileChooser.showOpenDialog(Window.getWindows().getFirst());
@@ -762,7 +762,6 @@ public class VideoController {
                 "mov",
                 "flv",
                 "wmv",
-                "flac",
                 "webm"
         );
 

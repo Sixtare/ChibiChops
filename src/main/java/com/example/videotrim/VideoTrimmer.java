@@ -80,14 +80,16 @@ public class VideoTrimmer {
         String startFormat = String.format(Locale.US, "%.3f", startTime);
         String endFormat = String.format(Locale.US, "%.3f", endTime);
 
+        String targetFormat = videoController.targetFormatComboBox.getValue().toLowerCase();
+        boolean isWebm = targetFormat.equals("webm");
+        String audioCodec = isWebm ? "libopus" : "copy";
         String[] encoderSettings = getSettings();
-        String encoder = encoderSettings[0];
+        String encoder = isWebm ? "libvpx-vp9" : encoderSettings[0];
         String qualitySettings = encoderSettings[1];
         String userVideoBitrate = encoderSettings[2];
         String userPreset = videoController.presetComboBox.getValue().toLowerCase();
 
         System.out.println(encoder);
-        //todo: fix webm and flac conversion
         List<String> command = new ArrayList<>();
         command.add("ffmpeg");
         command.add("-ss");
@@ -96,18 +98,27 @@ public class VideoTrimmer {
         command.add(endFormat);
         command.add("-i");
         command.add(inputPath);
-        if (reencode) {
+        if (reencode || isWebm) {
             command.add("-c:v");
             command.add(encoder);
-            command.add(qualitySettings);
-            command.add(userVideoBitrate);
-            command.add("-vtag");
-            command.add("hvc1");
+            if (isWebm) {
+                // libvpx-vp9: use CRF + b:v 0 for variable quality mode
+                command.add("-crf");
+                command.add("33");
+                command.add("-b:v");
+                command.add("0");
+            } else {
+                // qualitySettings/bitrate, vtag and preset only for non-webm encoders
+                command.add(qualitySettings);
+                command.add(userVideoBitrate);
+                command.add("-vtag");
+                command.add("hvc1");
+                command.add("-preset");
+                command.add(userPreset);
+            }
             command.add("-c:a");
-            command.add("copy");
-            command.add("-preset");
-            command.add(userPreset);
-        }else {
+            command.add(audioCodec);
+        } else {
             command.add("-c");
             command.add("copy");
             command.add("-avoid_negative_ts");
