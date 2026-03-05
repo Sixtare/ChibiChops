@@ -1,6 +1,7 @@
 package com.example.videotrim;
 
 import javafx.animation.AnimationTimer;
+import javafx.application.Platform;
 import javafx.beans.value.ChangeListener;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -18,10 +19,10 @@ import javafx.beans.binding.DoubleBinding;
 import javafx.stage.FileChooser;
 import javafx.stage.FileChooser.ExtensionFilter;
 import javafx.stage.Window;
-import javafx.util.Duration;
 import uk.co.caprica.vlcj.factory.MediaPlayerFactory;
 import uk.co.caprica.vlcj.javafx.videosurface.ImageViewVideoSurface;
 import uk.co.caprica.vlcj.player.base.MediaPlayerEventAdapter;
+import uk.co.caprica.vlcj.player.base.State;
 import uk.co.caprica.vlcj.player.embedded.EmbeddedMediaPlayer;
 
 import java.io.IOException;
@@ -73,18 +74,16 @@ public class VideoController {
     public void play(){
         if (vlcjPlayer == null) return;
 
-        if (videoHasEnded){
-            vlcjPlayer.controls().play();
-            vlcjPlayer.controls().setTime(trimStartMs);
-            videoHasEnded = false;
-            return;
-        }
-        if (!vlcjPlayer.status().isPlaying()){
-            vlcjPlayer.controls().play();
-            playButton.setText("⏸");
-        } else {
+        if (vlcjPlayer.status().state() == State.PLAYING) {
             vlcjPlayer.controls().pause();
-            playButton.setText("▶");
+        }
+        else if(vlcjPlayer.status().state() == State.PAUSED && videoHasEnded){
+            videoHasEnded = false;
+            vlcjPlayer.controls().setTime(trimStartMs);
+            vlcjPlayer.controls().play();
+        }
+        else if(vlcjPlayer.status().state() == State.PAUSED){
+            vlcjPlayer.controls().play();
         }
     }
 
@@ -120,8 +119,6 @@ public class VideoController {
                 javafx.application.Platform.runLater(() -> {
                     setPoints();
                     setProgressBar();
-                    playButton.setText("⏸");
-
                 });
 
             }, "vlcj-init-thread").start();
@@ -155,11 +152,13 @@ public class VideoController {
             public void playing(uk.co.caprica.vlcj.player.base.MediaPlayer mediaPlayer) {
                 vlcIsPlaying     = true;
                 lastVlcEventNano = System.nanoTime();
+                Platform.runLater(() -> playButton.setText("⏸"));
             }
             @Override
             public void paused(uk.co.caprica.vlcj.player.base.MediaPlayer mediaPlayer) {
                 vlcIsPlaying  = false;
                 lastVlcTimeMs = mediaPlayer.status().time();
+                Platform.runLater(() -> playButton.setText("▶"));
             }
             @Override
             public void stopped(uk.co.caprica.vlcj.player.base.MediaPlayer mediaPlayer) {
@@ -198,7 +197,6 @@ public class VideoController {
 
         setupVideoBitrateControls();
     }
-
 
 
     @FXML public Slider videoBitrateSlider;
@@ -418,11 +416,13 @@ public class VideoController {
                 double progress = (double) displayMs / totalDurationMs;
                 double newSliderValue = progress * 100;
 
+                // Clamp to trim range
+                newSliderValue = Math.max(startPoint.getValue(), Math.min(endPoint.getValue(), newSliderValue));
+
                 // Pause at end-point (replaces the old recursive ChangeListener)
                 if (newSliderValue >= endPoint.getValue() && vlcIsPlaying) {
                     vlcjPlayer.controls().pause();
                     videoHasEnded = true;
-                    newSliderValue = endPoint.getValue();
                 }
 
                 progressSlider.setValue(newSliderValue);
@@ -448,10 +448,17 @@ public class VideoController {
         double progression = dx / dwidth;
         long seekMs = (long) (progression * totalDurationMs);
 
+        // Clamp to trim range
+        seekMs = Math.max(trimStartMs, Math.min(trimStopMs, seekMs));
+
         lastVlcTimeMs    = seekMs;
         lastVlcEventNano = System.nanoTime();
 
         vlcjPlayer.controls().setTime(seekMs);
+
+        // Also clamp the slider immediately so it doesn't visually jump outside trim bounds
+        double clampedSlider = Math.max(startPoint.getValue(), Math.min(endPoint.getValue(), (double) seekMs / totalDurationMs * 100));
+        progressSlider.setValue(clampedSlider);
     }
 
     @FXML private Slider startPoint;
@@ -459,7 +466,6 @@ public class VideoController {
     private ChangeListener<Number> startPointListener;
     private ChangeListener<Number> endPointListener;
 
-    //todo - fix endpoint loop video
     public void addPointsListeners(Slider currentPoint){
         ChangeListener<Number> listener = (observableValue, oldValue, newValue) -> {
             double value = newValue.doubleValue();
@@ -535,7 +541,6 @@ public class VideoController {
                 setPointsBehaviour(endPoint);
             }else{
                 vlcjPlayer.controls().play();
-                playButton.setText("⏸");
             }
         });
     }
@@ -557,8 +562,6 @@ public class VideoController {
             if(currentPoint.getValue() <= progressSlider.getValue()) {
                 vlcjPlayer.controls().setTime(endSeekMs);
                 vlcjPlayer.controls().pause();
-                playButton.setText("⏸");
-            //todo arrumar loop video os videohasended
             }else if(videoHasEnded){
                 vlcjPlayer.controls().play();
                 videoHasEnded = false;
