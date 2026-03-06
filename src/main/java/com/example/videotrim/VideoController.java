@@ -658,6 +658,16 @@ public class VideoController {
         vlcjContainer.setVisible(false);
         encodingImage.setVisible(true);
         encodingProgressIndicator.setVisible(true);
+        encodingProgressIndicator.getStyleClass().remove("encoding-done");
+        encodingProgressIndicator.progressProperty().addListener((obs, oldVal, newVal) -> {
+            if (newVal.doubleValue() >= 0.76) {
+                if (!encodingProgressIndicator.getStyleClass().contains("encoding-done")) {
+                    encodingProgressIndicator.getStyleClass().add("encoding-done");
+                }
+            } else {
+                encodingProgressIndicator.getStyleClass().remove("encoding-done");
+            }
+        });
 
 
     }

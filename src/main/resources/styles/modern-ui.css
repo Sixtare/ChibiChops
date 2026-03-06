@@ -220,6 +220,51 @@
     -fx-background-insets: 0;
 }
 
+/* ===== ENCODING PROGRESS INDICATOR ===== */
+#encodingProgressIndicator {
+    -fx-background-color: transparent;
+    -fx-progress-color: #FF4D79;
+    -fx-opacity: 1.0;
+}
+
+#encodingProgressIndicator .percentage {
+    -fx-fill: transparent;
+}
+
+#encodingProgressIndicator .indicator {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-opacity: 1.0;
+}
+
+#encodingProgressIndicator .tick {
+    -fx-fill: transparent;
+    -fx-stroke: transparent;
+    -fx-opacity: 0;
+}
+
+#encodingProgressIndicator .arc-track {
+    -fx-stroke: #FFCAD8;
+    -fx-stroke-width: 8;
+    -fx-opacity: 0.4;
+}
+
+#encodingProgressIndicator .arc-progress {
+    -fx-stroke: #FF4D79;
+    -fx-stroke-width: 8;
+    -fx-opacity: 1.0;
+}
+
+/* Done state — green */
+#encodingProgressIndicator.encoding-done {
+    -fx-progress-color: #4CAF50;
+}
+
+#encodingProgressIndicator.encoding-done .arc-progress {
+    -fx-stroke: #4CAF50;
+    -fx-opacity: 1.0;
+}
+
 /* ===== TRIM SLIDERS ===== */
 .trim-slider-start .track,
 .trim-slider-end .track,

@@ -22,7 +22,7 @@ public class VideoTrimmer {
         this.videoController = videoController;
         this.videoTrim = videoTrim;
     }
-    @FXML private ProgressBar encodingProgress;
+
     public void trimVideo() {
 
         if (videoController.currentFilePath == null || videoController.currentFilePath.isEmpty()) {
@@ -63,7 +63,6 @@ public class VideoTrimmer {
 
         LOGGER.info("Iniciando trim: " + videoController.currentFilePath + " -> " + outPath + " (" + startMs + " ms -> " + stopMs + " ms)");
 
-        //videoTrim.encoderStage.show();
         videoController.borderPane.setDisable(true);
 
         new Thread(() -> {
@@ -133,6 +132,8 @@ public class VideoTrimmer {
 
         System.out.println("FFmpeg command: " + String.join(" ", command));
 
+        double usableProgressArea = 0.76; // 76% of progress bar for encoding phase;
+
         // Read output to prevent blocking
         try (BufferedReader reader = new BufferedReader(
                 new InputStreamReader(process.getInputStream()))) {
@@ -159,18 +160,15 @@ public class VideoTrimmer {
                                 totalSeconds = Double.parseDouble(timeValue);
                             }
                             double clipDuration = (videoController.trimStopMs / 1000.0) - (videoController.trimStartMs / 1000.0);
-                            double radialOffset = 0.13; // 13% offset for trimming phase
-                            double radialProgress = totalSeconds * 0.74 / clipDuration; // 74% of progress bar for encoding phase
-
-                            Platform.runLater(() -> videoController.encodingProgressIndicator.setProgress(radialProgress + radialOffset));
+                            double radialProgress = totalSeconds * usableProgressArea / clipDuration; // 76% of progress bar for encoding phase
+                            Platform.runLater(() -> videoController.encodingProgressIndicator.setProgress(radialProgress));
                         } catch (NumberFormatException ex) {
                             System.err.println("Could not parse time value: " + timeValue);
                         }
-
                     }
                 }
             }
-            Platform.runLater(videoTrim.encoderStage::close);
+            Platform.runLater( () -> videoController.encodingProgressIndicator.setProgress(usableProgressArea));
             Platform.runLater(() -> videoController.borderPane.setDisable(false));
         }catch (Exception e){
             System.err.println("Erro ao ler saída do FFmpeg: " + e.getMessage());

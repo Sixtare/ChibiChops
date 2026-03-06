@@ -16,7 +16,6 @@ public class VideoTrim extends Application {
     @Override
     public void start(Stage stage) throws IOException {
         FXMLLoader fxmlLoader = new FXMLLoader(VideoTrim.class.getResource("video-trim.fxml"));
-        FXMLLoader fxmlLoader2 = new FXMLLoader(VideoTrim.class.getResource("encoding.fxml"));
 
         Scene scene = new Scene(fxmlLoader.load());
 
@@ -26,7 +25,6 @@ public class VideoTrim extends Application {
 
         // Create VideoTrimmer and set as controller for encoding.fxml
         videoTrimmer = new VideoTrimmer(controller, this);
-        fxmlLoader2.setController(videoTrimmer);
 
         stage.setTitle("ChibiChops");
         Image icon = new Image("img/ewajis_icon_zoomed_256.png");
@@ -41,13 +39,7 @@ public class VideoTrim extends Application {
         stage.setScene(scene);
         stage.show();
 
-        Scene sceneEncoder = new Scene(fxmlLoader2.load());
-        encoderStage = new Stage();
-        encoderStage.setTitle("Video Encoder");
-        encoderStage.setScene(sceneEncoder);
-
         WindowsThemeHelper.applySystemTheme(stage);
-        WindowsThemeHelper.applySystemTheme(encoderStage);
 
         controller.setupEncoderChoiceBox();
         controller.setupPresetChoiceBox();

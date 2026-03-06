@@ -27,7 +27,7 @@
                <children>
                   <StackPane fx:id="encodingPane" prefHeight="150.0" prefWidth="200.0">
                      <children>
-                        <ProgressIndicator fx:id="encodingProgressIndicator" minHeight="310.0" minWidth="320.0" opacity="0.61" progress="0.0" rotate="180.0">
+                        <ProgressIndicator fx:id="encodingProgressIndicator" minHeight="310.0" minWidth="320.0" progress="0.0" rotate="-138.6">
                            <opaqueInsets>
                               <Insets />
                            </opaqueInsets>
