@@ -5,6 +5,7 @@
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ProgressBar?>
+<?import javafx.scene.control.ProgressIndicator?>
 <?import javafx.scene.control.Separator?>
 <?import javafx.scene.control.Slider?>
 <?import javafx.scene.control.Spinner?>
@@ -24,12 +25,29 @@
          <children>
             <StackPane fx:id="videoContainer" maxHeight="Infinity" maxWidth="Infinity" onMouseMoved="#updateCursorOnHover" styleClass="video-container" HBox.hgrow="ALWAYS">
                <children>
+                  <StackPane fx:id="encodingPane" prefHeight="150.0" prefWidth="200.0">
+                     <children>
+                        <ProgressIndicator fx:id="encodingProgressIndicator" minHeight="310.0" minWidth="320.0" opacity="0.61" progress="0.0" rotate="180.0">
+                           <opaqueInsets>
+                              <Insets />
+                           </opaqueInsets>
+                           <StackPane.margin>
+                              <Insets top="20.0" />
+                           </StackPane.margin>
+                        </ProgressIndicator>
+                        <ImageView fx:id="encodingImage" fitHeight="268.0" fitWidth="428.0" pickOnBounds="true" preserveRatio="true">
+                           <image>
+                              <Image url="@../../../img/ewajis_Loading_bg_transparente.png" />
+                           </image>
+                        </ImageView>
+                     </children>
+                  </StackPane>
                   <StackPane prefHeight="150.0" prefWidth="200.0">
                      <children>
                         <ImageView fx:id="vlcjContainer" fitHeight="150.0" fitWidth="200.0" pickOnBounds="true" preserveRatio="true" />
                      </children>
                   </StackPane>
-                  <StackPane maxHeight="Infinity" maxWidth="Infinity" StackPane.alignment="CENTER">
+                  <StackPane maxHeight="Infinity" maxWidth="Infinity" visible="false" StackPane.alignment="CENTER">
                      <children>
                         <ImageView fx:id="imageSelectFile" blendMode="SCREEN" depthTest="DISABLE" pickOnBounds="true" preserveRatio="true" StackPane.alignment="CENTER">
                            <image>

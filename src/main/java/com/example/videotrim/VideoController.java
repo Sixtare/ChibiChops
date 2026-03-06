@@ -650,9 +650,15 @@ public class VideoController {
         System.out.println("MediaView binding configurado - Width: " + availableWidth.get() + ", Height: " + availableHeight.get());
     }
 
+    @FXML public ImageView encodingImage;
+    @FXML public ProgressIndicator encodingProgressIndicator;
+    @FXML public StackPane encodingPane;
     public void testing(){
 
-        System.out.println(currentFilePath);
+        vlcjContainer.setVisible(false);
+        encodingImage.setVisible(true);
+        encodingProgressIndicator.setVisible(true);
+
 
     }
 

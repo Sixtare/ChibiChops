@@ -63,7 +63,7 @@ public class VideoTrimmer {
 
         LOGGER.info("Iniciando trim: " + videoController.currentFilePath + " -> " + outPath + " (" + startMs + " ms -> " + stopMs + " ms)");
 
-        videoTrim.encoderStage.show();
+        //videoTrim.encoderStage.show();
         videoController.borderPane.setDisable(true);
 
         new Thread(() -> {
@@ -158,9 +158,11 @@ public class VideoTrimmer {
                                 // plain seconds format
                                 totalSeconds = Double.parseDouble(timeValue);
                             }
-                            double clipDuration = videoController.totalDurationMs / 1000.0;
-                            double progress = totalSeconds / clipDuration;
-                            Platform.runLater(() -> encodingProgress.setProgress(progress));
+                            double clipDuration = (videoController.trimStopMs / 1000.0) - (videoController.trimStartMs / 1000.0);
+                            double radialOffset = 0.13; // 13% offset for trimming phase
+                            double radialProgress = totalSeconds * 0.74 / clipDuration; // 74% of progress bar for encoding phase
+
+                            Platform.runLater(() -> videoController.encodingProgressIndicator.setProgress(radialProgress + radialOffset));
                         } catch (NumberFormatException ex) {
                             System.err.println("Could not parse time value: " + timeValue);
                         }
