@@ -1,12 +1,11 @@
 package com.example.videotrim;
 
 import javafx.application.Platform;
-import javafx.fxml.FXML;
-import javafx.scene.control.ProgressBar;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -17,6 +16,7 @@ public class VideoTrimmer {
     private final VideoController videoController;
     private final VideoTrim videoTrim;
     private boolean reencode;
+    private String outPath;
 
     public VideoTrimmer(VideoController videoController, VideoTrim videoTrim) {
         this.videoController = videoController;
@@ -55,11 +55,11 @@ public class VideoTrimmer {
 
         String currentFormat = videoController.currentFormatComboBox.getValue();
         String targetFormat = videoController.targetFormatComboBox.getValue();
-        String formatName = targetFormat.isEmpty() ? currentFormat : targetFormat;
+        String formatName = targetFormat.equals(currentFormat) ? currentFormat : targetFormat;
         int dot = name.lastIndexOf('.');
         if (dot > 0) baseName = name.substring(0, dot);
         String outName = baseName + "-trimmed-" + startMs + "-" + stopMs + "-" + encoderName + "." + formatName.toLowerCase();
-        String outPath = (parent != null ? parent + File.separator : "") + outName;
+        outPath = (parent != null ? parent + File.separator : "") + outName;
 
         LOGGER.info("Iniciando trim: " + videoController.currentFilePath + " -> " + outPath + " (" + startMs + " ms -> " + stopMs + " ms)");
 
@@ -70,6 +70,7 @@ public class VideoTrimmer {
                 splitFfmpeg(inFile.getPath(), outPath, startMs / 1000.0, stopMs / 1000.0);
             } catch (IOException e) {
                 System.out.println("Erro ao cortar");
+                deleteOutputFile();
             }
         }, "split-thread").start();
 
@@ -169,7 +170,13 @@ public class VideoTrimmer {
                 }
             }
             Platform.runLater( () -> videoController.encodingProgressIndicator.setProgress(usableProgressArea));
-            Platform.runLater(() -> videoController.borderPane.setDisable(false));
+            Thread.sleep(1000);
+            Platform.runLater(() -> {
+                videoController.borderPane.setDisable(false);
+                videoController.encodingProgressIndicator.setVisible(false);
+                videoController.encodingImage.setVisible(false);
+                videoController.vlcjContainer.setVisible(true);
+            });
         }catch (Exception e){
             System.err.println("Erro ao ler saída do FFmpeg: " + e.getMessage());
         }
@@ -177,11 +184,23 @@ public class VideoTrimmer {
         try{
             int exitCode = process.waitFor();
             if (exitCode != 0) {
+                deleteOutputFile();
                 throw new RuntimeException("FFmpeg process failed with exit code: " + exitCode);
             }
         } catch(InterruptedException e){
             Thread.currentThread().interrupt();
             throw new RuntimeException("Process was interrupted", e);
+        }
+    }
+
+    private void deleteOutputFile() {
+        if (outPath != null) {
+            try {
+                Files.delete(new File(outPath).toPath());
+                LOGGER.info("Arquivo de saída deletado: " + outPath);
+            } catch (IOException e) {
+                LOGGER.warning("Erro ao deletar arquivo de saída: " + e.getMessage());
+            }
         }
     }
 

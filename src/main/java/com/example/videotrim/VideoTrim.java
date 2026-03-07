@@ -10,7 +10,6 @@ import java.awt.*;
 import java.io.IOException;
 
 public class VideoTrim extends Application {
-    public Stage encoderStage;
     public VideoTrimmer videoTrimmer;
 
     @Override

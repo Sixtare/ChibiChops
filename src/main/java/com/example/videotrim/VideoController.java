@@ -84,7 +84,7 @@ public class VideoController {
         }
     }
 
-    @FXML private ImageView vlcjContainer;
+    @FXML public ImageView vlcjContainer;
     MediaPlayerFactory factory = new MediaPlayerFactory();
     EmbeddedMediaPlayer vlcjPlayer = factory.mediaPlayers().newEmbeddedMediaPlayer();
 
@@ -549,6 +549,20 @@ public class VideoController {
 
     @FXML Label estimatedSize;
     public void trimVideo(){
+        vlcjContainer.setVisible(false);
+        encodingImage.setVisible(true);
+        encodingProgressIndicator.setVisible(true);
+        encodingProgressIndicator.getStyleClass().remove("encoding-done");
+        encodingProgressIndicator.progressProperty().addListener((obs, oldVal, newVal) -> {
+            if (newVal.doubleValue() >= 0.76) {
+                if (!encodingProgressIndicator.getStyleClass().contains("encoding-done")) {
+                    encodingProgressIndicator.getStyleClass().add("encoding-done");
+                }
+            } else {
+                encodingProgressIndicator.getStyleClass().remove("encoding-done");
+            }
+        });
+
         videoTrim.videoTrimmer.trimVideo();
     }
 
@@ -654,21 +668,6 @@ public class VideoController {
     @FXML public ProgressIndicator encodingProgressIndicator;
     @FXML public StackPane encodingPane;
     public void testing(){
-
-        vlcjContainer.setVisible(false);
-        encodingImage.setVisible(true);
-        encodingProgressIndicator.setVisible(true);
-        encodingProgressIndicator.getStyleClass().remove("encoding-done");
-        encodingProgressIndicator.progressProperty().addListener((obs, oldVal, newVal) -> {
-            if (newVal.doubleValue() >= 0.76) {
-                if (!encodingProgressIndicator.getStyleClass().contains("encoding-done")) {
-                    encodingProgressIndicator.getStyleClass().add("encoding-done");
-                }
-            } else {
-                encodingProgressIndicator.getStyleClass().remove("encoding-done");
-            }
-        });
-
 
     }
 
@@ -787,7 +786,7 @@ public class VideoController {
         currentFormatComboBox.setValue(videoFormat);
 
         targetFormatComboBox.setItems(items);
-        targetFormatComboBox.setValue("");
+        targetFormatComboBox.setValue(videoFormat);
     }
 
     private void progressBarColor(){
