@@ -549,7 +549,7 @@ public class VideoController {
 
     @FXML Label estimatedSize;
     public void trimVideo(){
-        vlcjContainer.setVisible(false);
+        vlcjContainer.setOpacity(0.5);
         encodingImage.setVisible(true);
         encodingProgressIndicator.setVisible(true);
         encodingProgressIndicator.getStyleClass().remove("encoding-done");

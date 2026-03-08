@@ -175,7 +175,7 @@ public class VideoTrimmer {
                 videoController.borderPane.setDisable(false);
                 videoController.encodingProgressIndicator.setVisible(false);
                 videoController.encodingImage.setVisible(false);
-                videoController.vlcjContainer.setVisible(true);
+                videoController.vlcjContainer.setOpacity(1.0);
             });
         }catch (Exception e){
             System.err.println("Erro ao ler saída do FFmpeg: " + e.getMessage());
