@@ -41,6 +41,7 @@ Download the package for your system from the [latest release](https://github.co
 It brings its own Java runtime, so the only thing to install besides it is
 [FFmpeg](https://ffmpeg.org/download.html): `ffmpeg` and `ffprobe` must be in your `PATH`
 (or set the `CHIBICHOPS_FFMPEG` / `CHIBICHOPS_FFPROBE` environment variables to their full paths).
+FFmpeg 4.4 or newer works; re-encoding to H.265 in FLV (and reliably in WMV) needs FFmpeg 6.1 or newer.
 
 **Linux** (x64): install FFmpeg with your package manager, then
 
