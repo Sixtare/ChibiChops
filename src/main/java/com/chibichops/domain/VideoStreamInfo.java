@@ -1,6 +1,7 @@
 package com.chibichops.domain;
 
 import java.util.Objects;
+import java.util.Optional;
 import java.util.OptionalLong;
 
 /**
@@ -13,6 +14,7 @@ import java.util.OptionalLong;
  * @param rotationDegrees   display rotation, normalized to {@code [0, 360)}
  * @param sampleAspectRatio pixel aspect ratio ({@code 1.0} for square pixels)
  * @param bitrate           stream bitrate in bits per second, when known
+ * @param colorSpace        YUV matrix the file declares (e.g. {@code bt709}), when it declares one
  */
 public record VideoStreamInfo(String codec,
                               int width,
@@ -20,11 +22,13 @@ public record VideoStreamInfo(String codec,
                               double frameRate,
                               int rotationDegrees,
                               double sampleAspectRatio,
-                              OptionalLong bitrate) {
+                              OptionalLong bitrate,
+                              Optional<String> colorSpace) {
 
     public VideoStreamInfo {
         Objects.requireNonNull(codec, "codec");
         Objects.requireNonNull(bitrate, "bitrate");
+        Objects.requireNonNull(colorSpace, "colorSpace");
         if (width <= 0 || height <= 0) {
             throw new IllegalArgumentException("Invalid video size: " + width + "x" + height);
         }
@@ -35,6 +39,12 @@ public record VideoStreamInfo(String codec,
             throw new IllegalArgumentException("Invalid sample aspect ratio: " + sampleAspectRatio);
         }
         rotationDegrees = Math.floorMod(rotationDegrees, 360);
+    }
+
+    /** A stream that declares no colour space. */
+    public VideoStreamInfo(String codec, int width, int height, double frameRate, int rotationDegrees,
+                           double sampleAspectRatio, OptionalLong bitrate) {
+        this(codec, width, height, frameRate, rotationDegrees, sampleAspectRatio, bitrate, Optional.empty());
     }
 
     /** Whether the picture is displayed rotated by a quarter turn (portrait phone videos, for example). */

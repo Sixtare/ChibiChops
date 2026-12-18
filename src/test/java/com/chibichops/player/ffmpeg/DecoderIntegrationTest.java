@@ -7,6 +7,8 @@ import com.chibichops.testing.FfmpegTestSupport;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -17,6 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * Runs the playback decoders against the installed FFmpeg.
@@ -132,6 +135,56 @@ class DecoderIntegrationTest {
                 assertEquals(500_000, audio.playedMicros(), "nothing played while stopped");
             }
         }
+    }
+
+    /**
+     * The graphics card must give the same picture as the processor, in every orientation. Skipped where
+     * there is no card that decodes through VA-API.
+     */
+    @ParameterizedTest
+    @ValueSource(ints = {0, 90, 180, 270})
+    void graphicsCardFramesMatchProcessorFrames(int rotation) throws Exception {
+        assumeTrue(VideoAcceleration.detect() == VideoAcceleration.VAAPI, "no VA-API device");
+        Path upright = FfmpegTestSupport.generateSample(tools, dir.resolve("hd" + rotation + ".mp4"),
+                "640x360", 25, 1, false);
+        Path file = rotation == 0 ? upright : withRotation(upright, dir.resolve("turned" + rotation + ".mp4"), rotation);
+        VideoInfo source = new FfprobeVideoProber(tools.ffprobe()).probe(file);
+        assertEquals(rotation, source.video().rotationDegrees());
+        PreviewGeometry geometry = PreviewGeometry.forDisplay(source.video(), 320, 320);
+
+        byte[] processor = firstFrame(commands.video(file, 0, geometry), geometry);
+        byte[] card = firstFrame(commands.vaapiVideo(file, 0, geometry, source.video()), geometry);
+        assumeTrue(card != null, "this graphics card cannot decode the sample");
+
+        long difference = 0;
+        for (int i = 0; i < card.length; i++) {
+            if (i % 4 == 3) {
+                assertEquals(255, card[i] & 0xFF, "BGRA output is opaque");
+            }
+            difference += Math.abs((card[i] & 0xFF) - (processor[i] & 0xFF));
+        }
+        assertTrue(difference / (double) card.length < 4, "mean difference " + difference / (double) card.length);
+    }
+
+    private static byte[] firstFrame(List<String> command, PreviewGeometry geometry) throws Exception {
+        FrameQueue queue = new FrameQueue(2, geometry.frameBytes());
+        try (VideoDecoder decoder = new VideoDecoder(command, queue, 1, 0, geometry.frameRate())) {
+            decoder.start();
+            long deadline = System.nanoTime() + TIMEOUT_NANOS;
+            while (queue.peekReady() == null && !decoder.isEndOfStream() && System.nanoTime() < deadline) {
+                Thread.sleep(1);
+            }
+            VideoFrame frame = queue.pollReady();
+            return frame == null ? null : frame.pixels.clone();
+        }
+    }
+
+    private static Path withRotation(Path source, Path target, int degrees) throws Exception {
+        Process process = new ProcessBuilder(tools.ffmpeg().toString(), "-v", "error", "-y",
+                "-display_rotation", String.valueOf(degrees), "-i", source.toString(), "-c", "copy",
+                target.toString()).inheritIO().start();
+        assertEquals(0, process.waitFor());
+        return target;
     }
 
     private static void awaitEndOfStream(VideoDecoder decoder) throws InterruptedException {

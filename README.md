@@ -33,6 +33,11 @@ In a batch, a target bitrate higher than that of a source is lowered to the sour
 
 Runs on Windows, Linux and macOS. Nothing else is needed: video playback is built in.
 
+On Linux the preview is decoded by the graphics card when it supports VA-API, which needs the card's VA-API
+driver (part of Mesa for AMD and Intel). Without it, or for files the card cannot decode, the processor is
+used. Should the preview look wrong on the card, start the app with `-Dchibichops.hwdecode=false`, for
+example through `JAVA_TOOL_OPTIONS`.
+
 ## Running
 
 ```shell
@@ -81,10 +86,14 @@ Playback uses FFmpeg, which the exporter already needs, instead of a separate me
   video follows it smoothly, so they stay in sync (measured within 3 ms);
 - each frame is presented on the display refresh nearest to its timestamp; JavaFX pulses run at 500 Hz
   (see `Main`) so that frames are never shown late;
-- the preview resolution is capped at 1080p / 60 fps; exports always use the original resolution.
+- the preview is decoded at the size it is shown at, capped at 1080p / 60 fps; exports always use the
+  original resolution. After a resize a second decoder prepares the new size and takes over once it has
+  caught up, without touching the sound;
+- on Linux the graphics card decodes and scales through VA-API, with the processor as fallback.
 
-Measured on 1080p60, 720p30 HEVC, VP9 and rotated phone videos: no dropped or late frames, frame-time
-deviation below 1 ms.
+Measured on 1080p60 H.264: no dropped or late frames, frame-time deviation below 1 ms; no dropped frames
+while resizing. On a Ryzen 5 5500 with a Radeon RX 6600, playing a 20 Mbps file takes about 3% of the
+processor with the video shown 640 pixels wide, and about 12% at 1920.
 
 ## Credits
 
