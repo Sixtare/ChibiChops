@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import com.chibichops.ui.controls.IconView?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ProgressBar?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane onScroll="#onScroll" prefHeight="860.0" prefWidth="1400.0" styleClass="app-root"
+            xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.chibichops.ui.MainController">
+   <top>
+      <HBox fx:id="header" alignment="CENTER_LEFT" spacing="12.0" styleClass="app-header">
+         <children>
+            <IconView icon="SCISSORS" size="22.0" styleClass="brand-icon" />
+            <Label styleClass="brand-title" text="CHIBI CHOPS VIDEO EDITOR" />
+            <Region HBox.hgrow="ALWAYS" />
+            <Label fx:id="fileNameLabel" styleClass="file-name-label" />
+            <Button fx:id="openButton" mnemonicParsing="false" onAction="#onOpenVideo" styleClass="secondary-button"
+                    text="Open Video">
+               <graphic>
+                  <IconView icon="FOLDER" size="16.0" />
+               </graphic>
+            </Button>
+         </children>
+         <padding>
+            <Insets bottom="14.0" left="24.0" right="24.0" top="16.0" />
+         </padding>
+      </HBox>
+   </top>
+   <center>
+      <VBox spacing="16.0">
+         <children>
+            <StackPane fx:id="videoContainer" minHeight="160.0" minWidth="0.0" onMouseClicked="#onVideoAreaClicked"
+                       styleClass="video-card" VBox.vgrow="ALWAYS">
+               <children>
+                  <ImageView fx:id="videoView" preserveRatio="true" smooth="true" />
+                  <VBox fx:id="emptyState" alignment="CENTER" spacing="10.0" styleClass="empty-state">
+                     <children>
+                        <StackPane styleClass="empty-icon">
+                           <children>
+                              <IconView icon="UPLOAD" size="26.0" />
+                           </children>
+                        </StackPane>
+                        <Label styleClass="empty-title" text="Open a video to start" />
+                        <Label styleClass="empty-subtitle" text="Click here or drop a file" />
+                        <Label styleClass="empty-formats" text="MP4 · MKV · AVI · MOV · FLV · WMV · WEBM" />
+                     </children>
+                     <StackPane.margin>
+                        <Insets bottom="16.0" left="16.0" right="16.0" top="16.0" />
+                     </StackPane.margin>
+                  </VBox>
+                  <VBox fx:id="renderOverlay" alignment="CENTER" spacing="12.0" styleClass="render-overlay" visible="false">
+                     <children>
+                        <HBox alignment="CENTER" spacing="8.0">
+                           <children>
+                              <IconView fx:id="renderIcon" icon="SCISSORS" size="16.0" />
+                              <Label fx:id="renderTitleLabel" styleClass="render-title" text="RENDERING" />
+                           </children>
+                        </HBox>
+                        <Label fx:id="renderPercentLabel" styleClass="render-percent" text="0%" />
+                        <ProgressBar fx:id="renderProgressBar" prefWidth="320.0" progress="0.0" styleClass="render-progress" />
+                        <Label fx:id="renderFileLabel" styleClass="render-file" />
+                     </children>
+                  </VBox>
+               </children>
+            </StackPane>
+            <fx:include fx:id="playerControls" source="player-controls.fxml" />
+         </children>
+         <BorderPane.margin>
+            <Insets bottom="24.0" left="24.0" right="16.0" />
+         </BorderPane.margin>
+      </VBox>
+   </center>
+   <right>
+      <!-- Scrolls when the window is too short for the whole panel. -->
+      <ScrollPane fitToHeight="true" fitToWidth="true" hbarPolicy="NEVER" styleClass="sidebar-scroll">
+         <content>
+            <fx:include fx:id="exportPanel" source="export-panel.fxml" />
+         </content>
+         <BorderPane.margin>
+            <Insets bottom="24.0" right="24.0" />
+         </BorderPane.margin>
+      </ScrollPane>
+   </right>
+</BorderPane>

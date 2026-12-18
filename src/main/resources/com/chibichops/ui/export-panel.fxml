@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import com.chibichops.ui.controls.IconView?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Slider?>
+<?import javafx.scene.control.Spinner?>
+<?import javafx.scene.control.ToggleButton?>
+<?import javafx.scene.control.ToggleGroup?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox prefWidth="320.0" spacing="18.0" styleClass="card, sidebar-card"
+      xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.chibichops.ui.ExportPanelController">
+   <children>
+      <VBox spacing="6.0">
+         <children>
+            <Label styleClass="section-caption" text="SOURCE" />
+            <Label fx:id="sourceNameLabel" styleClass="source-name" text="No video loaded" />
+            <Label fx:id="sourceDetailsLabel" styleClass="muted-mono" text="—" />
+         </children>
+      </VBox>
+      <Region styleClass="divider" />
+      <VBox spacing="12.0">
+         <children>
+            <Label styleClass="section-caption" text="OUTPUT" />
+            <GridPane hgap="12.0" vgap="10.0">
+               <columnConstraints>
+                  <ColumnConstraints minWidth="64.0" />
+                  <ColumnConstraints hgrow="ALWAYS" />
+               </columnConstraints>
+               <children>
+                  <Label styleClass="field-label" text="Format" />
+                  <ComboBox fx:id="targetFormatComboBox" disable="true" maxWidth="Infinity" GridPane.columnIndex="1" />
+                  <Label styleClass="field-label" text="Encoder" GridPane.rowIndex="1" />
+                  <ComboBox fx:id="encoderComboBox" disable="true" maxWidth="Infinity" GridPane.columnIndex="1"
+                            GridPane.rowIndex="1" />
+                  <Label styleClass="field-label" text="Preset" GridPane.rowIndex="2" />
+                  <ComboBox fx:id="presetComboBox" disable="true" maxWidth="Infinity" GridPane.columnIndex="1"
+                            GridPane.rowIndex="2" />
+               </children>
+            </GridPane>
+         </children>
+      </VBox>
+      <Region styleClass="divider" />
+      <VBox spacing="12.0">
+         <children>
+            <HBox alignment="CENTER_LEFT">
+               <children>
+                  <Label styleClass="section-caption" text="QUALITY" />
+                  <Region HBox.hgrow="ALWAYS" />
+                  <HBox styleClass="segmented">
+                     <children>
+                        <ToggleButton fx:id="bitrateModeButton" disable="true" mnemonicParsing="false" selected="true"
+                                      styleClass="segment, first" text="Bitrate">
+                           <toggleGroup>
+                              <ToggleGroup fx:id="qualityModeGroup" />
+                           </toggleGroup>
+                        </ToggleButton>
+                        <ToggleButton fx:id="constantQualityModeButton" disable="true" mnemonicParsing="false"
+                                      styleClass="segment, last" text="CRF" toggleGroup="$qualityModeGroup" />
+                     </children>
+                  </HBox>
+               </children>
+            </HBox>
+            <HBox alignment="CENTER_LEFT" spacing="10.0">
+               <children>
+                  <Slider fx:id="qualitySlider" disable="true" maxWidth="Infinity" HBox.hgrow="ALWAYS" />
+                  <Spinner fx:id="qualitySpinner" disable="true" editable="true" prefWidth="92.0" styleClass="quality-spinner" />
+                  <Label fx:id="qualityUnitLabel" minWidth="34.0" styleClass="muted-mono" text="Mbps" />
+               </children>
+            </HBox>
+         </children>
+      </VBox>
+      <Region VBox.vgrow="ALWAYS" />
+      <VBox spacing="12.0">
+         <children>
+            <HBox alignment="BASELINE_LEFT">
+               <children>
+                  <Label styleClass="caption-label" text="Estimated size" />
+                  <Region HBox.hgrow="ALWAYS" />
+                  <Label fx:id="estimatedSizeLabel" styleClass="value-mono" text="-- MB" />
+               </children>
+            </HBox>
+            <Button fx:id="exportButton" disable="true" maxWidth="Infinity" mnemonicParsing="false"
+                    onAction="#onExportPressed" styleClass="render-button" text="Render &amp; Convert">
+               <graphic>
+                  <IconView icon="PLAY_OUTLINE" size="16.0" />
+               </graphic>
+            </Button>
+            <Label fx:id="lastExportLabel" maxWidth="Infinity" styleClass="last-export-label" textOverrun="CENTER_ELLIPSIS"
+                   visible="false" managed="false" />
+         </children>
+      </VBox>
+   </children>
+</VBox>

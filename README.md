@@ -4,32 +4,84 @@ ChibiChops is a lightweight application for creating video cuts and converting v
 
 The project's goal is to provide a simple, fast, and practical way to handle common utility editing tasks, such as trimming video segments and converting files between popular formats, without the complexity of a traditional video editor.
 
-<p align="center"><img width="800" height="600" alt="chops-loading" src="https://github.com/user-attachments/assets/8c27fd09-ea22-43bd-a9ed-31f87c362c79" /></p>
+![ChibiChops editor](docs/screenshot.png)
 
-## Purpose
+## Features
 
-ChibiChops focuses on speed and lightweight performance.
+- Open MP4, MKV, AVI, MOV, FLV, WMV and WebM videos (file chooser or drag and drop) and play them with sound
+- Pick the segment to keep by dragging its edges over the audio waveform; playback stays inside it
+- Export the segment as-is (stream copy, instant and lossless) or re-encoded to H.265 with:
+  - `libx265` (software, any PC), NVENC (NVIDIA), AMF (AMD) or Quick Sync (Intel)
+  - a target bitrate or a constant quality (CRF/QP), and an encoding preset for `libx265`
+- Convert to any of the formats above; WebM is always encoded as VP9 + Opus
+- Estimated output size before exporting
 
-Instead of trying to compete with full editing suites, the app was designed to handle straightforward everyday tasks:
-
-- trim video segments
-- export clips quickly
-- convert files between different formats
-- simplify common operations with a more accessible interface
-- provide a streamlined workflow for users who just want to open, trim, and export
+The output is written next to the source, named after it, the range and the encoder
+(`holiday-trimmed-1500-9000-libx265.mkv`). Existing files are never overwritten.
 
 ## Requirements
 
-To run the project locally, you will generally need:
+- JDK 21 or newer
+- [FFmpeg](https://ffmpeg.org/download.html): `ffmpeg` and `ffprobe` must be in your `PATH`
+  (or set the `CHIBICHOPS_FFMPEG` / `CHIBICHOPS_FFPROBE` environment variables to their full paths)
 
-- FFmpeg installed and available on your system
-- FFprobe installed and available on your system
-- JDK 17+ (if running from source code)
-- VLC 3.x
-- Windows, Linux, or another environment compatible with the project's dependencies
+Runs on Windows, Linux and macOS. Nothing else is needed: video playback is built in.
 
-## Installation
+## Running
 
-### Install FFmpeg and FFprobe
+```shell
+./mvnw javafx:run        # Windows: mvnw.cmd javafx:run
+```
 
-Install VLC and FFmpeg on your system, and make sure the `ffmpeg` and `ffprobe` executables are accessible from the terminal or properly configured in your system PATH.
+## Testing
+
+```shell
+./mvnw test
+```
+
+Tests that drive the real FFmpeg (probing, exporting to every format, playback decoding) generate their own
+sample videos and are skipped automatically when FFmpeg is not installed.
+
+## Architecture
+
+```
+com.chibichops
+├── Main, ChibiChopsApp      entry point; the only place where implementations are wired together
+├── domain                   pure model and rules: no JavaFX, no FFmpeg
+│                            (VideoInfo, TimeRange, ExportSettings, Container, SizeEstimator...)
+├── media                    interfaces: VideoProber, VideoExporter, WaveformReader
+│   └── ffmpeg               their implementations, on top of the ffprobe/ffmpeg command-line tools
+├── player                   VideoPlayer interface and TrimPlayback (keeps playback inside the trim range)
+│   └── ffmpeg               the playback engine
+├── ui                       FXML controllers, one per view, the shared EditorModel and the Theme
+│   └── controls             reusable controls (TrimTimeline, IconView)
+└── platform                 OS-specific integration (Windows title bar theme)
+```
+
+Controllers receive their dependencies through their constructors (FXMLLoader controller factory) and talk
+to each other only through `EditorModel`. Adding an encoder or a container means adding an enum constant to
+`VideoEncoder` or `Container`; replacing FFmpeg means implementing `VideoProber`, `VideoExporter`,
+`WaveformReader` and `VideoPlayer`.
+
+### Playback engine
+
+Playback uses FFmpeg, which the exporter already needs, instead of a separate media framework:
+
+- one FFmpeg process decodes the video to raw BGRA frames, another decodes the audio to PCM, each through
+  its own pipe;
+- frames go through a fixed pool of pre-allocated buffers (no garbage per frame) and are shown through a
+  JavaFX `PixelBuffer`, the zero-conversion path to the GPU;
+- audio plays through the JDK's Java Sound API, and the sound card position is the master clock: the
+  video follows it smoothly, so they stay in sync (measured within 3 ms);
+- each frame is presented on the display refresh nearest to its timestamp; JavaFX pulses run at 500 Hz
+  (see `Main`) so that frames are never shown late;
+- the preview resolution is capped at 1080p / 60 fps; exports always use the original resolution.
+
+Measured on 1080p60, 720p30 HEVC, VP9 and rotated phone videos: no dropped or late frames, frame-time
+deviation below 1 ms.
+
+## Credits
+
+The interface uses the [Inter](https://github.com/rsms/inter) and
+[JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) fonts, bundled under the SIL Open Font License
+(see `src/main/resources/com/chibichops/fonts`).
