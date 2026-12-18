@@ -20,6 +20,20 @@ public record ExportSettings(VideoEncoder encoder,
         Objects.requireNonNull(container, "container");
     }
 
+    /**
+     * These settings applied to {@code source}: a target bitrate above the source's is lowered to it,
+     * since it would only make the file larger. Used when one choice applies to several videos.
+     */
+    public ExportSettings fittedTo(VideoInfo source) {
+        if (quality.mode() != QualityMode.BITRATE) {
+            return this;
+        }
+        double max = QualityRange.bitrateFor(source).max();
+        return quality.value() <= max
+                ? this
+                : new ExportSettings(encoder, preset, new QualitySetting(QualityMode.BITRATE, max), container);
+    }
+
     /** Whether the video stream is copied untouched instead of being re-encoded. */
     public boolean copiesVideo() {
         return encoder.isCopy() && !container.requiresVp9Video();

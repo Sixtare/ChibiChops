@@ -19,6 +19,7 @@ import com.chibichops.ui.EditorModel;
 import com.chibichops.ui.ExportPanelController;
 import com.chibichops.ui.MainController;
 import com.chibichops.ui.PlayerControlsController;
+import com.chibichops.ui.QueuePanelController;
 import com.chibichops.ui.Theme;
 import javafx.application.Application;
 import javafx.application.Platform;
@@ -83,6 +84,7 @@ public final class ChibiChopsApp extends Application {
                 MainController.class, () -> new MainController(model, prober,
                         new FfmpegWaveformReader(tools.ffmpeg()), exporter, player, new OutputPathResolver(), background),
                 PlayerControlsController.class, () -> new PlayerControlsController(model, playback, player),
+                QueuePanelController.class, () -> new QueuePanelController(model),
                 ExportPanelController.class, () -> new ExportPanelController(model, new SizeEstimator()));
 
         FXMLLoader loader = new FXMLLoader(ChibiChopsApp.class.getResource(MAIN_VIEW));
