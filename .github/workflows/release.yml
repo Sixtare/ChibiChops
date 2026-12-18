@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 jobs:
-  # The FFmpeg of the Windows package, cross-compiled from pinned sources; rebuilt only when those change.
+  # The FFmpeg of the Windows package, cross-compiled from pinned sources; a cached build is reused if visible.
   ffmpeg:
     runs-on: ubuntu-24.04
     steps:
