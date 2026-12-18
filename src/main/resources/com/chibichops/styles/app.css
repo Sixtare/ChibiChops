@@ -395,6 +395,80 @@
     -fx-stroke: #5e5e5e;
 }
 
+.small-button {
+    -fx-font-size: 12px;
+    -fx-padding: 4 10;
+    -fx-graphic-text-gap: 6;
+}
+
+/* ===== Video queue ===== */
+
+.queue-panel:drop-target {
+    -fx-background-color: rgba(255, 32, 86, 0.06);
+    -fx-background-radius: 8;
+    -fx-border-color: #ff2056;
+    -fx-border-radius: 8;
+}
+
+.queue-list {
+    -fx-background-color: #121212;
+    -fx-background-insets: 0;
+    -fx-background-radius: 8;
+    -fx-border-color: #222222;
+    -fx-border-radius: 8;
+    -fx-padding: 1;
+}
+
+.queue-list > .virtual-flow > .clipped-container > .sheet > .list-cell {
+    -fx-background-color: transparent;
+    -fx-background-radius: 7;
+    -fx-padding: 0 4 0 10;
+    -fx-cursor: hand;
+}
+
+.queue-list > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:hover {
+    -fx-background-color: #1b1b1b;
+}
+
+.queue-list > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:selected {
+    -fx-background-color: rgba(255, 32, 86, 0.14);
+}
+
+.queue-row {
+    -fx-alignment: center-left;
+}
+
+.queue-name {
+    -fx-font-family: "Inter Medium";
+    -fx-text-fill: #ededed;
+}
+
+.queue-details,
+.queue-status {
+    -fx-font-family: "JetBrains Mono";
+    -fx-font-size: 11px;
+    -fx-text-fill: #7e7e7e;
+}
+
+.list-cell:running .queue-status {
+    -fx-text-fill: #ff2056;
+}
+
+.list-cell:done .queue-status {
+    -fx-text-fill: #d9d9d9;
+}
+
+.list-cell:failed .queue-status {
+    -fx-text-fill: #ff6b6b;
+}
+
+/* The list is locked while exporting, but the statuses must stay readable. */
+.queue-list:disabled,
+.queue-list .list-cell:disabled,
+.queue-list .label:disabled {
+    -fx-opacity: 1;
+}
+
 /* ===== Form controls ===== */
 
 .combo-box,
@@ -561,6 +635,15 @@
 
 .scroll-bar {
     -fx-background-color: transparent;
+}
+
+/* Without the arrow buttons the width has to be given. */
+.scroll-bar:vertical {
+    -fx-pref-width: 8;
+}
+
+.scroll-bar:horizontal {
+    -fx-pref-height: 8;
 }
 
 .scroll-bar > .thumb {

@@ -2,12 +2,14 @@ package com.chibichops.ui;
 
 import com.chibichops.domain.ExportSettings;
 import com.chibichops.domain.VideoInfo;
+import com.chibichops.domain.Waveform;
 import com.chibichops.player.TrimPlayback;
 import com.chibichops.player.VideoPlayer;
 import com.chibichops.ui.controls.Icon;
 import com.chibichops.ui.controls.IconView;
 import com.chibichops.ui.controls.SliderFill;
 import com.chibichops.ui.controls.TrimTimeline;
+import javafx.beans.value.ChangeListener;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -19,6 +21,8 @@ import java.util.Objects;
 /**
  * Controller of {@code player-controls.fxml}: play/pause, position, volume, the trim timeline and the
  * summary of the cut below it.
+ * <p>
+ * It edits the selected item of the queue: selecting one loads it in the player and restores its trim.
  */
 public final class PlayerControlsController {
 
@@ -29,6 +33,8 @@ public final class PlayerControlsController {
     private final TrimPlayback playback;
     private final VideoPlayer player;
     private boolean muted;
+    /** A newly selected item is being shown: the timeline changes are not edits of it. */
+    private boolean restoring;
 
     @FXML
     private Button playButton;
@@ -74,7 +80,6 @@ public final class PlayerControlsController {
         timeline.setOnSeekRequested(playback::seek);
         timeline.setOnTrimAdjustStarted(playback::beginTrimAdjust);
         timeline.setOnTrimAdjustFinished(playback::endTrimAdjust);
-        model.waveformProperty().addListener((obs, oldWaveform, waveform) -> timeline.setWaveform(waveform));
         model.exportSettingsProperty().addListener((obs, oldSettings, settings) -> showFormat(settings));
 
         volumeSlider.valueProperty().addListener((obs, oldValue, volume) -> applyVolume());
@@ -83,26 +88,58 @@ public final class PlayerControlsController {
         playButton.setTooltip(new Tooltip("Play / Pause"));
         applyVolume();
 
-        model.videoProperty().addListener((obs, oldVideo, newVideo) -> onVideoChanged(newVideo));
-        onVideoChanged(model.videoProperty().get());
+        ChangeListener<Waveform> waveformListener = (obs, oldWaveform, waveform) -> timeline.setWaveform(waveform);
+        model.selectedProperty().addListener((obs, oldItem, item) -> {
+            if (oldItem != null) {
+                oldItem.waveformProperty().removeListener(waveformListener);
+            }
+            showItem(item);
+            if (item != null) {
+                item.waveformProperty().addListener(waveformListener);
+                timeline.setWaveform(item.waveformProperty().get());
+            }
+        });
+        playButton.setDisable(true);
+        showCutRange();
         showFormat(model.exportSettingsProperty().get());
     }
 
-    private void onVideoChanged(VideoInfo video) {
-        playButton.setDisable(video == null);
-        showPlaying(false);
-        if (video != null) {
-            playback.reset(video.durationMs());
-            timeline.reset(video.durationMs());
-            durationLabel.setText(TimeFormatter.formatTimecode(video.durationMs()));
+    private void showItem(QueueItem item) {
+        restoring = true;
+        try {
+            if (item == null) {
+                player.unload();
+                playback.reset(0);
+                timeline.clear();
+                durationLabel.setText(TimeFormatter.formatTimecode(0));
+            } else {
+                VideoInfo video = item.video();
+                long start = item.trimStartMsProperty().get();
+                long end = item.trimEndMsProperty().get();
+                // Loaded first: restoring the trim then moves this video to the start of its segment.
+                player.load(video);
+                playback.reset(video.durationMs());
+                timeline.reset(video.durationMs());
+                timeline.setTrimRange(start, end);
+                durationLabel.setText(TimeFormatter.formatTimecode(video.durationMs()));
+            }
+        } finally {
+            restoring = false;
         }
-        showPosition(0);
+        playButton.setDisable(item == null);
+        showPosition(playback.playheadProperty().get());
         onTrimChanged();
     }
 
     private void onTrimChanged() {
         if (model.video().isPresent()) {
             playback.setTrimRange(timeline.trimStartProperty().get(), timeline.trimEndProperty().get());
+            if (!restoring) {
+                model.selected().ifPresent(item -> {
+                    item.trimStartMsProperty().set(timeline.trimStartProperty().get());
+                    item.trimEndMsProperty().set(timeline.trimEndProperty().get());
+                });
+            }
         }
         showCutRange();
     }

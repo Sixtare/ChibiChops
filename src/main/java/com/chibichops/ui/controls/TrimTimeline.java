@@ -142,6 +142,36 @@ public final class TrimTimeline extends Region {
         positionPlayhead();
     }
 
+    /** Selects a segment, adjusted to the video duration and the minimum gap. */
+    public void setTrimRange(long startMs, long endMs) {
+        if (durationMs <= 0) {
+            return;
+        }
+        long end = Math.max(minGapMs, Math.min(durationMs, endMs));
+        long start = Math.max(0, Math.min(end - minGapMs, startMs));
+        // Widen first, so that the start is never past the end on the way.
+        trimStart.set(0);
+        trimEnd.set(end);
+        trimStart.set(start);
+        redraw();
+    }
+
+    /** Back to the state without video: empty and disabled. */
+    public void clear() {
+        durationMs = 0;
+        waveform = Waveform.empty();
+        dragging = Target.NONE;
+        hovered = Target.NONE;
+        scrubMs = -1;
+        playheadMs = 0;
+        trimStart.set(0);
+        trimEnd.set(0);
+        playhead.setVisible(false);
+        hideHover();
+        setDisable(true);
+        redraw();
+    }
+
     /** Shows the loudness of the audio; {@link Waveform#empty()} shows a flat line. */
     public void setWaveform(Waveform newWaveform) {
         waveform = Objects.requireNonNull(newWaveform, "newWaveform");

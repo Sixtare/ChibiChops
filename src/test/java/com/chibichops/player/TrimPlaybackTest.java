@@ -170,6 +170,10 @@ class TrimPlaybackTest {
         }
 
         @Override
+        public void unload() {
+        }
+
+        @Override
         public void play() {
             if (!playing) {
                 playing = true;
