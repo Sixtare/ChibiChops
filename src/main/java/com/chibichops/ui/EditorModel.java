@@ -108,6 +108,13 @@ public final class EditorModel {
         queue.remove(index);
     }
 
+    /** Takes every video out of the queue. */
+    public void clearQueue() {
+        // Deselected first, so that nothing is still editing a video that is no longer queued.
+        selected.set(null);
+        queue.clear();
+    }
+
     public ReadOnlyObjectProperty<VideoInfo> videoProperty() {
         return video.getReadOnlyProperty();
     }

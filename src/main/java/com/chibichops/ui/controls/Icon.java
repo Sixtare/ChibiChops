@@ -19,7 +19,8 @@ public enum Icon {
     UPLOAD(false, "M12 15V4 M7.5 8.5L12 4L16.5 8.5 M4 15V18.5A1.5 1.5 0 0 0 5.5 20H18.5A1.5 1.5 0 0 0 20 18.5V15"),
     CHECK(false, "M5 12.5L9.5 17L19 7.5"),
     PLUS(false, "M12 5V19 M5 12H19"),
-    CLOSE(false, "M6.5 6.5L17.5 17.5 M17.5 6.5L6.5 17.5");
+    CLOSE(false, "M6.5 6.5L17.5 17.5 M17.5 6.5L6.5 17.5"),
+    TRASH(false, "M4 7H20 M9 7V4H15V7 M6.5 7L7.5 20H16.5L17.5 7 M10 11V16 M14 11V16");
 
     /** Side of the square grid the paths are drawn on. */
     public static final double GRID = 24;
