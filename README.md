@@ -1,10 +1,20 @@
-# ChibiChops
+<p align="center">
+  <img src="packaging/icon/chibichops.svg" width="96" alt="">
+</p>
 
-ChibiChops is a lightweight application for creating video cuts and converting video formats.
+<h1 align="center">ChibiChops</h1>
 
-The project's goal is to provide a simple, fast, and practical way to handle common utility editing tasks, such as trimming video segments and converting files between popular formats, without the complexity of a traditional video editor.
+<p align="center">
+  Trim, convert and compress videos, without the weight of a video editor.
+</p>
 
-![ChibiChops editor](docs/screenshot.png)
+<p align="center">
+  <a href="https://github.com/Sixtare/ChibiChops/releases/latest"><b>Download for Linux and Windows</b></a>
+</p>
+
+![The editor: a queue of videos, a cut picked on the audio waveform and the output settings](docs/screenshot.png)
+
+![A batch being converted, with the progress of each video](docs/screenshot-export.png)
 
 ## Features
 
@@ -25,24 +35,42 @@ Outputs are named after the source, the cut and the encoder (`holiday-trimmed-15
 
 In a batch, a target bitrate higher than that of a source is lowered to the source's.
 
-## Requirements
+## Install
 
-- JDK 21 or newer
-- [FFmpeg](https://ffmpeg.org/download.html): `ffmpeg` and `ffprobe` must be in your `PATH`
-  (or set the `CHIBICHOPS_FFMPEG` / `CHIBICHOPS_FFPROBE` environment variables to their full paths)
+Download the package for your system from the [latest release](https://github.com/Sixtare/ChibiChops/releases/latest).
+It brings its own Java runtime, so the only thing to install besides it is
+[FFmpeg](https://ffmpeg.org/download.html): `ffmpeg` and `ffprobe` must be in your `PATH`
+(or set the `CHIBICHOPS_FFMPEG` / `CHIBICHOPS_FFPROBE` environment variables to their full paths).
 
-Runs on Windows, Linux and macOS. Nothing else is needed: video playback is built in.
+**Linux** (x64): install FFmpeg with your package manager, then
+
+```shell
+tar -xzf ChibiChops-*-linux-x64.tar.gz
+./ChibiChops/install.sh            # adds it to your application menu; --uninstall removes it
+```
+
+The app also runs without installing, with `ChibiChops/bin/ChibiChops`.
+
+**Windows** (x64): install FFmpeg (for example `winget install ffmpeg`), extract the zip and run
+`ChibiChops\ChibiChops.exe`. The program is not signed, so SmartScreen may ask for confirmation the first
+time ("More info", then "Run anyway").
 
 On Linux the preview is decoded by the graphics card when it supports VA-API, which needs the card's VA-API
 driver (part of Mesa for AMD and Intel). Without it, or for files the card cannot decode, the processor is
 used. Should the preview look wrong on the card, start the app with `-Dchibichops.hwdecode=false`, for
 example through `JAVA_TOOL_OPTIONS`.
 
-## Running
+## Building from source
+
+Needs JDK 21 or newer, and FFmpeg as above. Video playback is built in: there is no media framework to
+install. macOS has no package; running from source should work there too, but it has not been tested.
 
 ```shell
 ./mvnw javafx:run        # Windows: mvnw.cmd javafx:run
+packaging/package.sh     # self-contained package in target/dist (Linux, or Git Bash on Windows)
 ```
+
+Pushing a tag such as `v2.0.0` makes GitHub Actions test and package both systems and draft the release.
 
 ## Testing
 
