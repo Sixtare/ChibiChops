@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import com.chibichops.ui.controls.IconView?>
+<?import com.chibichops.ui.controls.TrimTimeline?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Slider?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox spacing="14.0" styleClass="card, editor-card"
+      xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.chibichops.ui.PlayerControlsController">
+   <children>
+      <HBox alignment="CENTER_LEFT" spacing="12.0">
+         <children>
+            <Button fx:id="playButton" disable="true" mnemonicParsing="false" onAction="#onPlayPressed" styleClass="play-button">
+               <graphic>
+                  <IconView fx:id="playIcon" icon="PLAY" size="16.0" />
+               </graphic>
+            </Button>
+            <HBox alignment="CENTER" spacing="6.0" styleClass="time-pill">
+               <children>
+                  <Label fx:id="positionLabel" styleClass="time-current" text="00:00:00.00" />
+                  <Label styleClass="time-separator" text="/" />
+                  <Label fx:id="durationLabel" styleClass="time-total" text="00:00:00.00" />
+               </children>
+            </HBox>
+            <Region HBox.hgrow="ALWAYS" />
+            <Button fx:id="muteButton" mnemonicParsing="false" onAction="#onMuteClicked" styleClass="icon-button">
+               <graphic>
+                  <IconView fx:id="volumeIcon" icon="VOLUME" size="18.0" />
+               </graphic>
+            </Button>
+            <Slider fx:id="volumeSlider" max="100.0" prefWidth="110.0" styleClass="volume-slider" value="50.0" />
+         </children>
+      </HBox>
+      <TrimTimeline fx:id="timeline" />
+      <HBox alignment="CENTER_LEFT" spacing="6.0">
+         <children>
+            <Label styleClass="caption-label" text="Cut range:" />
+            <Label fx:id="cutRangeLabel" styleClass="value-mono" text="00:00 — 00:00" />
+            <Label fx:id="cutLengthLabel" styleClass="muted-mono" />
+            <Region HBox.hgrow="ALWAYS" />
+            <Label fx:id="formatLabel" styleClass="muted-mono" text="Format: —" />
+         </children>
+      </HBox>
+   </children>
+</VBox>
