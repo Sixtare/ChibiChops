@@ -20,7 +20,7 @@
       <HBox fx:id="header" alignment="CENTER_LEFT" spacing="12.0" styleClass="app-header">
          <children>
             <IconView icon="SCISSORS" size="22.0" styleClass="brand-icon" />
-            <Label styleClass="brand-title" text="CHIBI CHOPS VIDEO EDITOR" />
+            <Label styleClass="brand-title" text="CHIBI CHOPS" />
             <Region HBox.hgrow="ALWAYS" />
             <Label fx:id="fileNameLabel" styleClass="file-name-label" />
             <Button fx:id="openButton" mnemonicParsing="false" onAction="#onOpenVideo" styleClass="secondary-button"

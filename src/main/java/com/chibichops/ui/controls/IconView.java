@@ -27,6 +27,7 @@ public final class IconView extends Region {
     public IconView() {
         getStyleClass().add("icon-view");
         shape.getStyleClass().add("icon-shape");
+        // Unmanaged and never relocated: the path keeps its place on the icon's grid, margins included.
         shape.setManaged(false);
         shape.getTransforms().add(scale);
         getChildren().add(shape);
@@ -113,10 +114,5 @@ public final class IconView extends Region {
     @Override
     protected double computeMaxHeight(double width) {
         return getSize();
-    }
-
-    @Override
-    protected void layoutChildren() {
-        shape.relocate(0, 0);
     }
 }
