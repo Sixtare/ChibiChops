@@ -1,0 +1,619 @@
+/*
+ * ChibiChops dark theme.
+ *
+ *   background  #191919    card     #161616    border  #222222
+ *   field       #1e1e1e    track    #0e0e0e    accent  #ff2056
+ *   text        #ededed    label    #939393    muted   #6e6e6e
+ *
+ * Text uses Inter; times, sizes and other values use JetBrains Mono (both bundled).
+ * The timeline canvas and the window icon draw with the same colors from code (TrimTimeline, Theme).
+ */
+
+.root {
+    -fx-base: #1e1e1e;
+    -fx-background: #191919;
+    -fx-control-inner-background: #141414;
+    -fx-control-inner-background-alt: #181818;
+    -fx-accent: #ff2056;
+    -fx-default-button: #ff2056;
+    -fx-focus-color: #ff2056;
+    -fx-faint-focus-color: transparent;
+    -fx-selection-bar: #ff2056;
+    -fx-selection-bar-non-focused: #3a1a22;
+    -fx-font-family: "Inter";
+    -fx-font-size: 13px;
+}
+
+.app-root {
+    -fx-background-color: #191919;
+}
+
+/* ===== Icons ===== */
+
+.icon-shape.outline {
+    -fx-fill: transparent;
+    -fx-stroke: #e6e6e6;
+    -fx-stroke-width: 2;
+    -fx-stroke-line-cap: round;
+    -fx-stroke-line-join: round;
+}
+
+.icon-shape.filled {
+    -fx-fill: #e6e6e6;
+    -fx-stroke: transparent;
+}
+
+/* ===== Header ===== */
+
+.brand-icon .icon-shape.outline {
+    -fx-stroke: #ff2056;
+    -fx-stroke-width: 2.2;
+}
+
+.brand-title {
+    -fx-font-family: "Inter";
+    -fx-font-weight: bold;
+    -fx-font-size: 14px;
+    -fx-text-fill: #f2f2f2;
+}
+
+.file-name-label {
+    -fx-font-family: "JetBrains Mono";
+    -fx-font-size: 12px;
+    -fx-text-fill: #7e7e7e;
+    -fx-padding: 0 6 0 0;
+}
+
+/* ===== Cards ===== */
+
+.card {
+    -fx-background-color: #161616;
+    -fx-background-radius: 14;
+    -fx-border-color: #222222;
+    -fx-border-radius: 14;
+    -fx-border-width: 1;
+}
+
+.editor-card {
+    -fx-padding: 16 20 18 20;
+}
+
+.sidebar-card {
+    -fx-padding: 20;
+}
+
+.divider {
+    -fx-background-color: #222222;
+    -fx-min-height: 1;
+    -fx-pref-height: 1;
+    -fx-max-height: 1;
+}
+
+.section-caption {
+    -fx-font-family: "Inter SemiBold";
+    -fx-font-size: 11px;
+    -fx-text-fill: #737373;
+}
+
+.source-name {
+    -fx-font-family: "Inter SemiBold";
+    -fx-font-size: 14px;
+    -fx-text-fill: #f0f0f0;
+}
+
+.field-label,
+.caption-label {
+    -fx-text-fill: #939393;
+}
+
+.value-mono {
+    -fx-font-family: "JetBrains Mono";
+    -fx-font-weight: bold;
+    -fx-font-size: 13px;
+    -fx-text-fill: #f2f2f2;
+}
+
+.muted-mono {
+    -fx-font-family: "JetBrains Mono";
+    -fx-font-size: 12px;
+    -fx-text-fill: #7e7e7e;
+}
+
+.last-export-label {
+    -fx-font-family: "JetBrains Mono";
+    -fx-font-size: 11px;
+    -fx-text-fill: #8f8f8f;
+    -fx-alignment: center;
+}
+
+/* ===== Video area ===== */
+
+.video-card {
+    -fx-background-color: #0e0e0e;
+    -fx-background-radius: 12;
+    -fx-border-color: #222222;
+    -fx-border-radius: 12;
+}
+
+.empty-state {
+    -fx-background-radius: 10;
+    -fx-border-color: #2a2a2a;
+    -fx-border-style: segments(7, 6);
+    -fx-border-width: 1.5;
+    -fx-border-radius: 10;
+}
+
+.video-card:hover .empty-state {
+    -fx-background-color: #121212;
+    -fx-border-color: #3a3a3a;
+}
+
+.video-card:drop-target .empty-state {
+    -fx-background-color: rgba(255, 32, 86, 0.06);
+    -fx-border-color: #ff2056;
+}
+
+.empty-icon {
+    -fx-background-color: #1c1c1c;
+    -fx-background-radius: 999;
+    -fx-border-color: #2a2a2a;
+    -fx-border-radius: 999;
+    -fx-min-width: 58;
+    -fx-min-height: 58;
+    -fx-max-width: 58;
+    -fx-max-height: 58;
+}
+
+.empty-icon .icon-shape.outline {
+    -fx-stroke: #ff2056;
+}
+
+.empty-title {
+    -fx-font-family: "Inter SemiBold";
+    -fx-font-size: 16px;
+    -fx-text-fill: #ededed;
+    -fx-padding: 6 0 0 0;
+}
+
+.empty-subtitle {
+    -fx-text-fill: #8f8f8f;
+}
+
+.empty-formats {
+    -fx-font-family: "JetBrains Mono";
+    -fx-font-size: 11px;
+    -fx-text-fill: #5c5c5c;
+    -fx-padding: 4 0 0 0;
+}
+
+.render-overlay {
+    -fx-background-color: rgba(10, 10, 10, 0.84);
+}
+
+.render-overlay .icon-shape.outline {
+    -fx-stroke: #ff2056;
+}
+
+.render-title {
+    -fx-font-family: "Inter SemiBold";
+    -fx-font-size: 12px;
+    -fx-text-fill: #9a9a9a;
+}
+
+.render-overlay.done .render-title {
+    -fx-text-fill: #ededed;
+}
+
+.render-percent {
+    -fx-font-family: "JetBrains Mono";
+    -fx-font-weight: bold;
+    -fx-font-size: 46px;
+    -fx-text-fill: #ffffff;
+}
+
+.render-progress > .track {
+    -fx-background-color: #262626;
+    -fx-background-insets: 0;
+    -fx-background-radius: 3;
+    -fx-pref-height: 6;
+}
+
+.render-progress > .bar {
+    -fx-background-color: #ff2056;
+    -fx-background-insets: 0;
+    -fx-background-radius: 3;
+    -fx-padding: 3;
+}
+
+.render-file {
+    -fx-font-family: "JetBrains Mono";
+    -fx-font-size: 12px;
+    -fx-text-fill: #7a7a7a;
+}
+
+/* ===== Editor card: transport and timeline ===== */
+
+.play-button {
+    -fx-background-color: #ffffff;
+    -fx-background-radius: 999;
+    -fx-min-width: 38;
+    -fx-min-height: 38;
+    -fx-pref-width: 38;
+    -fx-pref-height: 38;
+    -fx-max-width: 38;
+    -fx-max-height: 38;
+    -fx-padding: 0;
+    -fx-cursor: hand;
+}
+
+.play-button:hover {
+    -fx-background-color: #e6e6e6;
+}
+
+.play-button:pressed {
+    -fx-background-color: #d0d0d0;
+}
+
+.play-button .icon-shape.filled {
+    -fx-fill: #121212;
+}
+
+.play-button:disabled {
+    -fx-opacity: 1;
+    -fx-background-color: #262626;
+}
+
+.play-button:disabled .icon-shape.filled {
+    -fx-fill: #555555;
+}
+
+.time-pill {
+    -fx-background-color: #1c1c1c;
+    -fx-background-radius: 999;
+    -fx-border-color: #2c2c2c;
+    -fx-border-radius: 999;
+    -fx-padding: 5 12;
+}
+
+.time-current,
+.time-separator,
+.time-total {
+    -fx-font-family: "JetBrains Mono";
+    -fx-font-size: 12px;
+}
+
+.time-current {
+    -fx-text-fill: #e6e6e6;
+}
+
+.time-separator,
+.time-total {
+    -fx-text-fill: #6e6e6e;
+}
+
+.icon-button {
+    -fx-background-color: transparent;
+    -fx-background-radius: 8;
+    -fx-padding: 6;
+    -fx-cursor: hand;
+}
+
+.icon-button:hover {
+    -fx-background-color: #222222;
+}
+
+.icon-button .icon-shape.outline {
+    -fx-stroke: #bdbdbd;
+}
+
+.trim-timeline {
+    -fx-background-color: #0e0e0e;
+    -fx-background-radius: 8;
+    -fx-border-color: #1f1f1f;
+    -fx-border-radius: 8;
+}
+
+.trim-timeline-box:disabled {
+    -fx-opacity: 1;
+}
+
+.timeline-playhead {
+    -fx-background-color: #ff2056;
+    -fx-pref-width: 2;
+    -fx-effect: dropshadow(gaussian, rgba(255, 32, 86, 0.9), 10, 0.3, 0, 0);
+}
+
+.timeline-hover-line {
+    -fx-background-color: rgba(255, 255, 255, 0.22);
+    -fx-pref-width: 1;
+}
+
+.timeline-hover-label {
+    -fx-background-color: #262626;
+    -fx-background-radius: 6;
+    -fx-border-color: #333333;
+    -fx-border-radius: 6;
+    -fx-padding: 3 7;
+    -fx-font-family: "JetBrains Mono";
+    -fx-font-size: 11px;
+    -fx-text-fill: #e6e6e6;
+}
+
+/* ===== Buttons ===== */
+
+.secondary-button {
+    -fx-background-color: #1e1e1e;
+    -fx-background-radius: 8;
+    -fx-border-color: #2c2c2c;
+    -fx-border-radius: 8;
+    -fx-text-fill: #ededed;
+    -fx-font-family: "Inter Medium";
+    -fx-padding: 8 14;
+    -fx-graphic-text-gap: 8;
+    -fx-cursor: hand;
+}
+
+.secondary-button:hover {
+    -fx-background-color: #252525;
+    -fx-border-color: #383838;
+}
+
+.secondary-button:pressed {
+    -fx-background-color: #1a1a1a;
+}
+
+.render-button {
+    -fx-background-color: #ffffff;
+    -fx-background-radius: 10;
+    -fx-text-fill: #121212;
+    -fx-font-family: "Inter SemiBold";
+    -fx-font-size: 15px;
+    -fx-padding: 13 16;
+    -fx-graphic-text-gap: 10;
+    -fx-cursor: hand;
+}
+
+.render-button:hover {
+    -fx-background-color: #ebebeb;
+}
+
+.render-button:pressed {
+    -fx-background-color: #d4d4d4;
+}
+
+.render-button .icon-shape.outline {
+    -fx-stroke: #121212;
+}
+
+.render-button:disabled {
+    -fx-opacity: 1;
+    -fx-background-color: #242424;
+    -fx-text-fill: #5e5e5e;
+}
+
+.render-button:disabled .icon-shape.outline {
+    -fx-stroke: #5e5e5e;
+}
+
+/* ===== Form controls ===== */
+
+.combo-box,
+.spinner {
+    -fx-background-color: #1e1e1e;
+    -fx-background-insets: 0;
+    -fx-background-radius: 8;
+    -fx-border-color: #2c2c2c;
+    -fx-border-radius: 8;
+}
+
+.combo-box:hover,
+.spinner:hover {
+    -fx-border-color: #3a3a3a;
+}
+
+.combo-box:focused,
+.spinner:focused,
+.spinner:contains-focus {
+    -fx-border-color: #ff2056;
+}
+
+.combo-box {
+    -fx-padding: 1 4 1 2;
+}
+
+.combo-box > .list-cell {
+    -fx-text-fill: #ededed;
+    -fx-background-color: transparent;
+    -fx-padding: 5 6;
+}
+
+.combo-box > .arrow-button {
+    -fx-background-color: transparent;
+}
+
+.combo-box > .arrow-button > .arrow {
+    -fx-background-color: #8a8a8a;
+}
+
+.combo-box-popup > .list-view {
+    -fx-background-color: #1e1e1e;
+    -fx-background-insets: 0;
+    -fx-background-radius: 8;
+    -fx-border-color: #2c2c2c;
+    -fx-border-radius: 8;
+    -fx-padding: 4;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.6), 18, 0, 0, 6);
+}
+
+.combo-box-popup > .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell {
+    -fx-background-color: transparent;
+    -fx-background-radius: 6;
+    -fx-text-fill: #d9d9d9;
+    -fx-padding: 7 10;
+}
+
+.combo-box-popup > .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:hover {
+    -fx-background-color: #2a2a2a;
+}
+
+.combo-box-popup > .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:selected {
+    -fx-background-color: rgba(255, 32, 86, 0.18);
+    -fx-text-fill: #ffffff;
+}
+
+.spinner > .text-field {
+    -fx-background-color: transparent;
+    -fx-text-fill: #ededed;
+    -fx-font-family: "JetBrains Mono";
+    -fx-font-size: 12px;
+    -fx-padding: 5 4 5 9;
+}
+
+.spinner > .increment-arrow-button,
+.spinner > .decrement-arrow-button {
+    -fx-background-color: transparent;
+    -fx-padding: 3 7;
+}
+
+.spinner > .increment-arrow-button > .increment-arrow,
+.spinner > .decrement-arrow-button > .decrement-arrow {
+    -fx-background-color: #8a8a8a;
+}
+
+.spinner > .increment-arrow-button:hover > .increment-arrow,
+.spinner > .decrement-arrow-button:hover > .decrement-arrow {
+    -fx-background-color: #ededed;
+}
+
+.segmented {
+    -fx-background-color: #1e1e1e;
+    -fx-background-radius: 8;
+    -fx-border-color: #2c2c2c;
+    -fx-border-radius: 8;
+    -fx-padding: 2;
+    -fx-spacing: 2;
+}
+
+.segment {
+    -fx-background-color: transparent;
+    -fx-background-radius: 6;
+    -fx-text-fill: #8f8f8f;
+    -fx-font-family: "Inter Medium";
+    -fx-font-size: 12px;
+    -fx-padding: 4 10;
+    -fx-cursor: hand;
+}
+
+.segment:hover {
+    -fx-text-fill: #dcdcdc;
+}
+
+.segment:selected {
+    -fx-background-color: #2e2e2e;
+    -fx-text-fill: #ffffff;
+}
+
+.slider > .track {
+    -fx-background-color: #2a2a2a;
+    -fx-background-insets: 0;
+    -fx-background-radius: 2;
+    -fx-padding: 2;
+}
+
+.slider > .thumb {
+    -fx-background-color: #ffffff;
+    -fx-background-insets: 0;
+    -fx-background-radius: 999;
+    -fx-padding: 6;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.55), 4, 0, 0, 1);
+    -fx-cursor: hand;
+}
+
+.slider > .thumb:hover {
+    -fx-background-color: #f0f0f0;
+}
+
+.combo-box:disabled,
+.spinner:disabled,
+.slider:disabled,
+.segmented .segment:disabled,
+.muted-mono:disabled {
+    -fx-opacity: 0.35;
+}
+
+.tooltip {
+    -fx-background-color: #262626;
+    -fx-background-radius: 6;
+    -fx-text-fill: #e6e6e6;
+    -fx-font-size: 12px;
+    -fx-padding: 6 9;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.5), 10, 0, 0, 3);
+}
+
+/* ===== Sidebar scrolling ===== */
+
+.sidebar-scroll,
+.sidebar-scroll > .viewport {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+
+.scroll-bar {
+    -fx-background-color: transparent;
+}
+
+.scroll-bar > .thumb {
+    -fx-background-color: #333333;
+    -fx-background-radius: 4;
+}
+
+.scroll-bar > .increment-button,
+.scroll-bar > .decrement-button {
+    -fx-padding: 0;
+}
+
+.scroll-bar > .increment-button > .increment-arrow,
+.scroll-bar > .decrement-button > .decrement-arrow {
+    -fx-shape: " ";
+    -fx-padding: 0;
+}
+
+/* ===== Dialogs ===== */
+
+.dialog-pane {
+    -fx-background-color: #161616;
+}
+
+.dialog-pane > .header-panel {
+    -fx-background-color: #1c1c1c;
+    -fx-border-color: transparent transparent #262626 transparent;
+}
+
+.dialog-pane > .header-panel .label {
+    -fx-font-family: "Inter SemiBold";
+    -fx-font-size: 14px;
+    -fx-text-fill: #ededed;
+}
+
+.dialog-pane .button {
+    -fx-background-color: #1e1e1e;
+    -fx-background-radius: 8;
+    -fx-border-color: #2c2c2c;
+    -fx-border-radius: 8;
+    -fx-text-fill: #ededed;
+    -fx-padding: 6 16;
+}
+
+.dialog-pane .button:hover {
+    -fx-background-color: #262626;
+}
+
+.dialog-pane .text-area {
+    -fx-font-family: "JetBrains Mono";
+    -fx-font-size: 12px;
+}
+
+.dialog-pane .details-button {
+    -fx-text-fill: #9a9a9a;
+}
