@@ -12,10 +12,16 @@
       xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="com.chibichops.ui.QueuePanelController">
    <children>
-      <HBox alignment="CENTER_LEFT">
+      <HBox alignment="CENTER_LEFT" spacing="8.0">
          <children>
             <Label fx:id="queueCaptionLabel" styleClass="section-caption" text="VIDEOS" />
             <Region HBox.hgrow="ALWAYS" />
+            <Button fx:id="clearButton" mnemonicParsing="false" onAction="#onClearVideos"
+                    styleClass="secondary-button, small-button" text="Clear all">
+               <graphic>
+                  <IconView icon="TRASH" size="13.0" />
+               </graphic>
+            </Button>
             <Button fx:id="addButton" mnemonicParsing="false" onAction="#onAddVideos" styleClass="secondary-button, small-button"
                     text="Add">
                <graphic>

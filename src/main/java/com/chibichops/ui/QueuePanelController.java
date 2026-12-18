@@ -17,7 +17,7 @@ import java.util.function.Consumer;
 
 /**
  * Controller of {@code queue-panel.fxml}: the list of queued videos, where one is selected for editing,
- * videos are added (button or drag and drop) and removed, and the details of the selected one.
+ * videos are added (button or drag and drop) and removed (one or all), and the details of the selected one.
  */
 public final class QueuePanelController {
 
@@ -35,6 +35,8 @@ public final class QueuePanelController {
     private Label queueCaptionLabel;
     @FXML
     private Button addButton;
+    @FXML
+    private Button clearButton;
     @FXML
     private Label emptyQueueLabel;
     @FXML
@@ -78,6 +80,7 @@ public final class QueuePanelController {
             model.selected().ifPresent(queueList.getSelectionModel()::select);
         });
         addButton.setTooltip(new Tooltip("Add videos to the list"));
+        clearButton.setTooltip(new Tooltip("Remove all videos from the list (the files are not deleted)"));
         VideoFiles.acceptDrops(root, () -> !model.isBusy(), files -> onFilesDropped.accept(files));
         showSize();
         showSelected(null);
@@ -88,10 +91,16 @@ public final class QueuePanelController {
         onAddRequested.run();
     }
 
+    @FXML
+    private void onClearVideos() {
+        model.clearQueue();
+    }
+
     private void showSize() {
         int size = model.queue().size();
         queueCaptionLabel.setText(size > 1 ? CAPTION + " · " + size : CAPTION);
         show(emptyQueueLabel, size == 0);
+        show(clearButton, size > 0);
         show(queueList, size > 0);
         // Grows with the list, up to a few rows; then scrolls.
         double height = Math.min(size, VISIBLE_ROWS) * ROW_HEIGHT + 2;

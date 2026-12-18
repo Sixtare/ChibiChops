@@ -60,6 +60,20 @@ class EditorModelTest {
     }
 
     @Test
+    void clearingEmptiesTheQueueAndTheSelection() {
+        model.replaceQueue(List.of(a, b, c));
+
+        model.clearQueue();
+
+        assertTrue(model.queue().isEmpty());
+        assertTrue(model.selected().isEmpty());
+        assertTrue(model.video().isEmpty());
+
+        model.addToQueue(List.of(b));
+        assertEquals(b, selectedVideo());
+    }
+
+    @Test
     void aNewItemSelectsTheWholeVideo() {
         model.replaceQueue(List.of(a));
         QueueItem item = model.queue().getFirst();

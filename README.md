@@ -12,6 +12,7 @@ The project's goal is to provide a simple, fast, and practical way to handle com
 - Convert many videos in one go: each one can have its own cut, the output settings apply to all, a video
   that fails does not stop the others, and the batch can be cancelled
 - Save next to each source or into a folder of your choice
+- Remove videos from the list one by one or all at once
 - Pick the segment to keep by dragging its edges over the audio waveform; playback stays inside it
 - Export the segment as-is (stream copy, instant and lossless) or re-encoded to H.265 with:
   - `libx265` (software, any PC), NVENC (NVIDIA), AMF (AMD) or Quick Sync (Intel)
