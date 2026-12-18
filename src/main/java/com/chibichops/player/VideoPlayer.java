@@ -17,6 +17,9 @@ public interface VideoPlayer extends AutoCloseable {
     /** Opens {@code video}, replacing the current one, and starts playing it from the beginning. */
     void load(VideoInfo video);
 
+    /** Stops playback and closes the current video, if any. */
+    void unload();
+
     void play();
 
     void pause();

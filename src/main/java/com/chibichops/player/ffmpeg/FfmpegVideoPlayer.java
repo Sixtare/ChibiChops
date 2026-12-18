@@ -116,6 +116,11 @@ public final class FfmpegVideoPlayer implements VideoPlayer {
     }
 
     @Override
+    public void unload() {
+        releaseMedia();
+    }
+
+    @Override
     public void play() {
         if (video == null || playing) {
             return;

@@ -1,5 +1,8 @@
 package com.chibichops.domain;
 
+import java.util.Collection;
+import java.util.Comparator;
+
 /**
  * Allowed values of a quality setting.
  *
@@ -30,6 +33,17 @@ public record QualityRange(double min, double max, double defaultValue, double s
             case BITRATE -> bitrateFor(video);
             case CONSTANT_QUALITY -> constantQuality();
         };
+    }
+
+    /**
+     * The range of {@code mode} when one setting applies to all of {@code videos}: bitrates go up to the
+     * highest source bitrate, and each export is then {@link ExportSettings#fittedTo fitted} to its source.
+     */
+    public static QualityRange of(QualityMode mode, Collection<VideoInfo> videos) {
+        return videos.stream()
+                .map(video -> of(mode, video))
+                .max(Comparator.comparingDouble(QualityRange::max))
+                .orElseThrow(() -> new IllegalArgumentException("videos must not be empty"));
     }
 
     /**

@@ -7,10 +7,12 @@ import com.chibichops.domain.QualityMode;
 import com.chibichops.domain.QualityRange;
 import com.chibichops.domain.QualitySetting;
 import com.chibichops.domain.SizeEstimator;
+import com.chibichops.domain.TimeRange;
 import com.chibichops.domain.VideoEncoder;
 import com.chibichops.domain.VideoInfo;
 import com.chibichops.ui.controls.SliderFill;
 import javafx.collections.FXCollections;
+import javafx.collections.ListChangeListener;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
@@ -22,26 +24,30 @@ import javafx.scene.control.SpinnerValueFactory;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
+import javafx.scene.layout.Pane;
+import javafx.stage.DirectoryChooser;
 import javafx.util.StringConverter;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
+import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.OptionalLong;
 import java.util.function.Consumer;
 
 /**
- * Controller of {@code export-panel.fxml}: the source details, the output format, encoder, preset and
- * quality, the size estimate and the render button.
+ * Controller of {@code export-panel.fxml}: the output format, encoder, preset, quality and folder, the
+ * size estimate and the render button.
  * <p>
- * The chosen settings are published to {@link EditorModel#exportSettingsProperty()}.
+ * One choice applies to every queued video; selecting another one keeps it. The settings are published to
+ * {@link EditorModel#exportSettingsProperty()} and the folder to {@link EditorModel#outputFolderProperty()}.
  */
 public final class ExportPanelController {
 
     private static final String UNKNOWN_SIZE = "-- MB";
-    private static final String NO_VIDEO = "No video loaded";
     private static final String BITRATE_UNIT = "Mbps";
     private static final double SNAP_TOLERANCE = 1e-9;
     private static final String PRESET_TOOLTIP = """
@@ -59,11 +65,10 @@ public final class ExportPanelController {
     private QualityRange qualityRange;
     private SpinnerValueFactory.DoubleSpinnerValueFactory qualityValues;
     private boolean syncingQualityControls;
+    /** The queue as of its last change, to tell a new set of videos from an edit of the current one. */
+    private List<QueueItem> knownQueue = List.of();
+    private Path chosenFolder;
 
-    @FXML
-    private Label sourceNameLabel;
-    @FXML
-    private Label sourceDetailsLabel;
     @FXML
     private ComboBox<Container> targetFormatComboBox;
     @FXML
@@ -82,6 +87,18 @@ public final class ExportPanelController {
     private Spinner<Double> qualitySpinner;
     @FXML
     private Label qualityUnitLabel;
+    @FXML
+    private ToggleGroup destinationGroup;
+    @FXML
+    private ToggleButton sourceFolderButton;
+    @FXML
+    private ToggleButton customFolderButton;
+    @FXML
+    private Pane outputFolderRow;
+    @FXML
+    private Label outputFolderLabel;
+    @FXML
+    private Label estimateCaptionLabel;
     @FXML
     private Label estimatedSizeLabel;
     @FXML
@@ -116,13 +133,62 @@ public final class ExportPanelController {
             }
         });
         setUpQualityControls();
+        setUpDestinationChoice();
 
         encoderComboBox.valueProperty().addListener((obs, oldValue, newValue) -> refresh());
         targetFormatComboBox.valueProperty().addListener((obs, oldValue, newValue) -> refresh());
         model.trimStartMsProperty().addListener((obs, oldValue, newValue) -> updateEstimatedSize());
         model.trimEndMsProperty().addListener((obs, oldValue, newValue) -> updateEstimatedSize());
-        model.videoProperty().addListener((obs, oldVideo, newVideo) -> onVideoChanged(newVideo));
-        onVideoChanged(model.videoProperty().get());
+        model.selectedProperty().addListener((obs, oldItem, item) -> updateEstimatedSize());
+        model.queue().addListener((ListChangeListener<QueueItem>) change -> onQueueChanged());
+        onQueueChanged();
+    }
+
+    private void setUpDestinationChoice() {
+        destinationGroup.selectedToggleProperty().addListener((obs, oldToggle, newToggle) -> {
+            if (newToggle == null) {
+                oldToggle.setSelected(true); // One destination is always selected.
+                return;
+            }
+            if (newToggle == customFolderButton && chosenFolder == null) {
+                chooseOutputFolder();
+                if (chosenFolder == null) {
+                    sourceFolderButton.setSelected(true);
+                    return;
+                }
+            }
+            showDestination();
+        });
+        showDestination();
+    }
+
+    @FXML
+    private void onChangeOutputFolder() {
+        chooseOutputFolder();
+        showDestination();
+    }
+
+    private void chooseOutputFolder() {
+        DirectoryChooser chooser = new DirectoryChooser();
+        chooser.setTitle("Select Output Folder");
+        if (chosenFolder != null && Files.isDirectory(chosenFolder)) {
+            chooser.setInitialDirectory(chosenFolder.toFile());
+        }
+        var selected = chooser.showDialog(exportButton.getScene().getWindow());
+        if (selected != null) {
+            chosenFolder = selected.toPath();
+        }
+    }
+
+    private void showDestination() {
+        boolean custom = customFolderButton.isSelected() && chosenFolder != null;
+        model.outputFolderProperty().set(custom ? chosenFolder : null);
+        outputFolderRow.setVisible(custom);
+        outputFolderRow.setManaged(custom);
+        if (custom) {
+            outputFolderLabel.setText(chosenFolder.toString());
+            outputFolderLabel.setTooltip(new Tooltip(chosenFolder.toString()));
+        }
     }
 
     private void setUpEncoderChoice() {
@@ -168,18 +234,18 @@ public final class ExportPanelController {
         });
     }
 
-    private void onVideoChanged(VideoInfo video) {
+    private void onQueueChanged() {
+        List<QueueItem> queue = List.copyOf(model.queue());
+        boolean fresh = queue.stream().noneMatch(knownQueue::contains);
+        knownQueue = queue;
         hideLastExport();
-        if (video != null) {
-            sourceNameLabel.setText(video.file().getFileName().toString());
-            sourceDetailsLabel.setText(SourceDescription.describe(video));
-            targetFormatComboBox.setValue(Container.fromExtension(video.fileExtension()).orElse(Container.MP4));
-            applyQualityRange();
-        } else {
-            sourceNameLabel.setText(NO_VIDEO);
-            sourceDetailsLabel.setText("—");
+        if (!queue.isEmpty()) {
+            if (fresh) {
+                VideoInfo first = queue.getFirst().video();
+                targetFormatComboBox.setValue(Container.fromExtension(first.fileExtension()).orElse(Container.MP4));
+            }
+            applyQualityRange(!fresh);
         }
-        sourceNameLabel.setTooltip(video == null ? null : new Tooltip(video.file().toString()));
         refresh();
     }
 
@@ -188,14 +254,17 @@ public final class ExportPanelController {
             return;
         }
         qualityMode = mode;
-        applyQualityRange();
+        applyQualityRange(false);
         refresh();
     }
 
-    /** Shows where the last export was written, until another video is opened. */
-    public void showLastExport(Path output) {
-        lastExportLabel.setText("Saved as " + output.getFileName());
-        lastExportLabel.setTooltip(new Tooltip(output.toString()));
+    /** Shows what the last export wrote, until the list of videos changes. */
+    public void showLastExport(List<Path> outputs) {
+        Path first = outputs.getFirst();
+        lastExportLabel.setText(outputs.size() == 1
+                ? "Saved as " + first.getFileName()
+                : outputs.size() + " videos saved");
+        lastExportLabel.setTooltip(new Tooltip(String.join("\n", outputs.stream().map(Path::toString).toList())));
         lastExportLabel.setVisible(true);
         lastExportLabel.setManaged(true);
     }
@@ -207,7 +276,7 @@ public final class ExportPanelController {
 
     @FXML
     private void onExportPressed() {
-        if (model.video().isPresent() && model.trimRange().isPresent()) {
+        if (!model.queue().isEmpty() && qualitySpinner.getValue() != null) {
             onExportRequested.accept(currentSettings());
         }
     }
@@ -221,22 +290,30 @@ public final class ExportPanelController {
                 targetFormatComboBox.getValue());
     }
 
-    /** Installs the range of the current quality mode, for the current video. */
-    private void applyQualityRange() {
-        VideoInfo video = model.video().orElse(null);
-        if (video == null) {
+    /**
+     * Installs the range of the current quality mode, for the queued videos.
+     *
+     * @param keepValue keeps the chosen value, within the new range, unless it was the default
+     */
+    private void applyQualityRange(boolean keepValue) {
+        if (model.queue().isEmpty()) {
             return;
         }
-        qualityRange = QualityRange.of(qualityMode, video);
+        QualityRange previous = qualityRange;
+        Double chosen = qualitySpinner.getValue();
+        qualityRange = QualityRange.of(qualityMode, model.queue().stream().map(QueueItem::video).toList());
+        double value = keepValue && previous != null && chosen != null && chosen != previous.defaultValue()
+                ? qualityRange.clamp(chosen)
+                : qualityRange.defaultValue();
         syncingQualityControls = true;
         qualityValues = new SpinnerValueFactory.DoubleSpinnerValueFactory(
-                qualityRange.min(), qualityRange.max(), qualityRange.defaultValue(), qualityRange.step());
+                qualityRange.min(), qualityRange.max(), value, qualityRange.step());
         qualityValues.setConverter(new LenientDecimalConverter(qualityValues));
-        qualityValues.valueProperty().addListener((obs, oldValue, value) -> onSpinnerValueChanged(value));
+        qualityValues.valueProperty().addListener((obs, oldValue, newValue) -> onSpinnerValueChanged(newValue));
         qualitySpinner.setValueFactory(qualityValues);
         qualitySlider.setMin(qualityRange.min());
         qualitySlider.setMax(qualityRange.max());
-        qualitySlider.setValue(qualityRange.defaultValue());
+        qualitySlider.setValue(value);
         syncingQualityControls = false;
     }
 
@@ -257,7 +334,8 @@ public final class ExportPanelController {
 
     /** Updates labels, enabled states and the estimate after any choice changed. */
     private void refresh() {
-        boolean loaded = model.video().isPresent();
+        int videos = model.queue().size();
+        boolean loaded = videos > 0;
         Container container = targetFormatComboBox.getValue();
         VideoEncoder encoder = encoderComboBox.getValue();
         boolean forcedVp9 = container != null && container.requiresVp9Video();
@@ -278,27 +356,40 @@ public final class ExportPanelController {
         targetFormatComboBox.setDisable(!loaded);
         targetFormatComboBox.setTooltip(forcedVp9 ? new Tooltip(WEBM_TOOLTIP) : null);
         exportButton.setDisable(!loaded);
+        exportButton.setText(videos > 1 ? "Convert " + videos + " videos" : "Render & Convert");
+        estimateCaptionLabel.setText(videos > 1 ? "Estimated total" : "Estimated size");
 
         updateEstimatedSize();
     }
 
     /** Publishes the current settings and updates the size estimate. */
     private void updateEstimatedSize() {
-        VideoInfo video = model.video().orElse(null);
-        boolean complete = video != null && qualitySpinner.getValue() != null
+        boolean complete = !model.queue().isEmpty() && qualitySpinner.getValue() != null
                 && encoderComboBox.getValue() != null && targetFormatComboBox.getValue() != null;
         ExportSettings settings = complete ? currentSettings() : null;
         if (!Objects.equals(settings, model.exportSettingsProperty().get())) {
             model.exportSettingsProperty().set(settings);
         }
-        if (settings == null || model.trimRange().isEmpty()) {
-            estimatedSizeLabel.setText(UNKNOWN_SIZE);
-            return;
-        }
-        OptionalLong bytes = sizeEstimator.estimateBytes(video, model.trimRange().get(), settings);
+        OptionalLong bytes = settings == null ? OptionalLong.empty() : estimateTotalBytes(settings);
         estimatedSizeLabel.setText(bytes.isPresent()
                 ? String.format("%.2f MB", bytes.getAsLong() / (1024.0 * 1024.0))
                 : UNKNOWN_SIZE);
+    }
+
+    /** The sum over the queue; unknown if any video is. */
+    private OptionalLong estimateTotalBytes(ExportSettings settings) {
+        long total = 0;
+        for (QueueItem item : model.queue()) {
+            // The timeline is ahead of the item while the trim of the selected one is being changed.
+            boolean selected = model.selected().filter(item::equals).isPresent();
+            TimeRange range = selected ? model.trimRange().orElse(item.range()) : item.range();
+            OptionalLong bytes = sizeEstimator.estimateBytes(item.video(), range, settings.fittedTo(item.video()));
+            if (bytes.isEmpty()) {
+                return OptionalLong.empty();
+            }
+            total += bytes.getAsLong();
+        }
+        return OptionalLong.of(total);
     }
 
     /** Shows the encoder name in the list, with its description as tooltip. */

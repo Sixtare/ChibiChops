@@ -24,7 +24,7 @@
             <Region HBox.hgrow="ALWAYS" />
             <Label fx:id="fileNameLabel" styleClass="file-name-label" />
             <Button fx:id="openButton" mnemonicParsing="false" onAction="#onOpenVideo" styleClass="secondary-button"
-                    text="Open Video">
+                    text="Open Videos">
                <graphic>
                   <IconView icon="FOLDER" size="16.0" />
                </graphic>
@@ -49,8 +49,8 @@
                               <IconView icon="UPLOAD" size="26.0" />
                            </children>
                         </StackPane>
-                        <Label styleClass="empty-title" text="Open a video to start" />
-                        <Label styleClass="empty-subtitle" text="Click here or drop a file" />
+                        <Label styleClass="empty-title" text="Open videos to start" />
+                        <Label styleClass="empty-subtitle" text="Click here or drop one or more files" />
                         <Label styleClass="empty-formats" text="MP4 · MKV · AVI · MOV · FLV · WMV · WEBM" />
                      </children>
                      <StackPane.margin>
@@ -68,6 +68,8 @@
                         <Label fx:id="renderPercentLabel" styleClass="render-percent" text="0%" />
                         <ProgressBar fx:id="renderProgressBar" prefWidth="320.0" progress="0.0" styleClass="render-progress" />
                         <Label fx:id="renderFileLabel" styleClass="render-file" />
+                        <Button fx:id="cancelExportButton" mnemonicParsing="false" onAction="#onCancelExport"
+                                styleClass="secondary-button" text="Cancel" />
                      </children>
                   </VBox>
                </children>
@@ -83,7 +85,13 @@
       <!-- Scrolls when the window is too short for the whole panel. -->
       <ScrollPane fitToHeight="true" fitToWidth="true" hbarPolicy="NEVER" styleClass="sidebar-scroll">
          <content>
-            <fx:include fx:id="exportPanel" source="export-panel.fxml" />
+            <VBox prefWidth="320.0" spacing="18.0" styleClass="card, sidebar-card">
+               <children>
+                  <fx:include fx:id="queuePanel" source="queue-panel.fxml" />
+                  <Region styleClass="divider" />
+                  <fx:include fx:id="exportPanel" source="export-panel.fxml" VBox.vgrow="ALWAYS" />
+               </children>
+            </VBox>
          </content>
          <BorderPane.margin>
             <Insets bottom="24.0" right="24.0" />

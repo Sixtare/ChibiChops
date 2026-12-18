@@ -25,6 +25,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -96,7 +97,7 @@ class FfmpegIntegrationTest {
     void exportsTheRangeIntoEveryContainer(VideoEncoder encoder, QualitySetting quality, Container container,
                                            String expectedVideoCodec, String expectedAudioCodec) throws Exception {
         ExportSettings settings = new ExportSettings(encoder, EncoderPreset.ULTRAFAST, quality, container);
-        Path output = new OutputPathResolver().resolve(source, RANGE, settings);
+        Path output = new OutputPathResolver().resolve(source, RANGE, settings, Optional.empty());
         List<Double> progress = new ArrayList<>();
 
         new FfmpegVideoExporter(tools.ffmpeg()).export(new ExportRequest(source, RANGE, settings, output), progress::add);
