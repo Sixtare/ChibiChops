@@ -14,18 +14,10 @@
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
 
-<VBox prefWidth="320.0" spacing="18.0" styleClass="card, sidebar-card"
+<VBox spacing="18.0"
       xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="com.chibichops.ui.ExportPanelController">
    <children>
-      <VBox spacing="6.0">
-         <children>
-            <Label styleClass="section-caption" text="SOURCE" />
-            <Label fx:id="sourceNameLabel" styleClass="source-name" text="No video loaded" />
-            <Label fx:id="sourceDetailsLabel" styleClass="muted-mono" text="—" />
-         </children>
-      </VBox>
-      <Region styleClass="divider" />
       <VBox spacing="12.0">
          <children>
             <Label styleClass="section-caption" text="OUTPUT" />
@@ -77,12 +69,47 @@
             </HBox>
          </children>
       </VBox>
+      <Region styleClass="divider" />
+      <VBox spacing="10.0">
+         <children>
+            <HBox alignment="CENTER_LEFT">
+               <children>
+                  <Label styleClass="section-caption" text="SAVE TO" />
+                  <Region HBox.hgrow="ALWAYS" />
+                  <HBox styleClass="segmented">
+                     <children>
+                        <ToggleButton fx:id="sourceFolderButton" mnemonicParsing="false" selected="true"
+                                      styleClass="segment" text="Source folder">
+                           <toggleGroup>
+                              <ToggleGroup fx:id="destinationGroup" />
+                           </toggleGroup>
+                        </ToggleButton>
+                        <ToggleButton fx:id="customFolderButton" mnemonicParsing="false" styleClass="segment"
+                                      text="Choose folder" toggleGroup="$destinationGroup" />
+                     </children>
+                  </HBox>
+               </children>
+            </HBox>
+            <HBox fx:id="outputFolderRow" alignment="CENTER_LEFT" managed="false" spacing="8.0" visible="false">
+               <children>
+                  <Label fx:id="outputFolderLabel" maxWidth="Infinity" minWidth="0.0" styleClass="muted-mono"
+                         textOverrun="LEADING_ELLIPSIS" HBox.hgrow="ALWAYS" />
+                  <Button minWidth="-Infinity" mnemonicParsing="false" onAction="#onChangeOutputFolder"
+                          styleClass="secondary-button, small-button" text="Change">
+                     <graphic>
+                        <IconView icon="FOLDER" size="13.0" />
+                     </graphic>
+                  </Button>
+               </children>
+            </HBox>
+         </children>
+      </VBox>
       <Region VBox.vgrow="ALWAYS" />
       <VBox spacing="12.0">
          <children>
             <HBox alignment="BASELINE_LEFT">
                <children>
-                  <Label styleClass="caption-label" text="Estimated size" />
+                  <Label fx:id="estimateCaptionLabel" styleClass="caption-label" text="Estimated size" />
                   <Region HBox.hgrow="ALWAYS" />
                   <Label fx:id="estimatedSizeLabel" styleClass="value-mono" text="-- MB" />
                </children>

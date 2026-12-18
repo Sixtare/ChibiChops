@@ -1,11 +1,12 @@
 package com.chibichops.ui;
 
-import com.chibichops.domain.ExportRequest;
+import com.chibichops.domain.ExportJob;
 import com.chibichops.domain.ExportSettings;
 import com.chibichops.domain.OutputPathResolver;
-import com.chibichops.domain.TimeRange;
 import com.chibichops.domain.VideoInfo;
 import com.chibichops.domain.Waveform;
+import com.chibichops.media.BatchExporter;
+import com.chibichops.media.ExportException;
 import com.chibichops.media.MediaException;
 import com.chibichops.media.VideoExporter;
 import com.chibichops.media.VideoProber;
@@ -16,7 +17,6 @@ import com.chibichops.ui.controls.IconView;
 import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
 import javafx.concurrent.Task;
-import javafx.css.PseudoClass;
 import javafx.fxml.FXML;
 import javafx.scene.Cursor;
 import javafx.scene.Parent;
@@ -24,10 +24,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.image.ImageView;
-import javafx.scene.input.DragEvent;
-import javafx.scene.input.Dragboard;
 import javafx.scene.input.ScrollEvent;
-import javafx.scene.input.TransferMode;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.shape.Rectangle;
@@ -39,35 +36,35 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.Executor;
 
 /**
  * Controller of {@code main-view.fxml}: the window layout, opening videos (file chooser or drag and
- * drop), measuring their waveform and running exports.
+ * drop), measuring their waveform and exporting the queue.
  * <p>
- * The editor panel and the export panel have their own controllers, included from their own FXML files.
+ * Opening from the header or dropping on the video area replaces the queue; adding from the queue panel
+ * appends to it.
+ * <p>
+ * The editor, queue and export panels have their own controllers, included from their own FXML files.
  */
 public final class MainController {
 
     private static final System.Logger LOG = System.getLogger(MainController.class.getName());
-    private static final List<String> VIDEO_EXTENSIONS = List.of("mp4", "avi", "mkv", "mov", "flv", "wmv", "webm");
     /** Waveform resolution: enough for one bar every few pixels on any screen. */
     private static final int WAVEFORM_SLICES = 2048;
     private static final double VIDEO_CORNER_RADIUS = 12;
-    private static final PseudoClass DROP_TARGET = PseudoClass.getPseudoClass("drop-target");
 
     private final EditorModel model;
     private final VideoProber prober;
     private final WaveformReader waveformReader;
-    private final VideoExporter exporter;
+    private final BatchExporter batchExporter;
     private final VideoPlayer player;
-    private final OutputPathResolver outputPathResolver;
     private final Executor background;
     private ExportOverlay exportOverlay;
     private Task<Waveform> waveformTask;
+    private Task<Void> exportTask;
     private File lastDirectory;
 
     @FXML
@@ -95,9 +92,15 @@ public final class MainController {
     @FXML
     private Label renderFileLabel;
     @FXML
+    private Button cancelExportButton;
+    @FXML
     private Parent playerControls;
     @FXML
     private PlayerControlsController playerControlsController;
+    @FXML
+    private Parent queuePanel;
+    @FXML
+    private QueuePanelController queuePanelController;
     @FXML
     private Parent exportPanel;
     @FXML
@@ -113,9 +116,8 @@ public final class MainController {
         this.model = Objects.requireNonNull(model, "model");
         this.prober = Objects.requireNonNull(prober, "prober");
         this.waveformReader = Objects.requireNonNull(waveformReader, "waveformReader");
-        this.exporter = Objects.requireNonNull(exporter, "exporter");
+        this.batchExporter = new BatchExporter(exporter, outputPathResolver);
         this.player = Objects.requireNonNull(player, "player");
-        this.outputPathResolver = Objects.requireNonNull(outputPathResolver, "outputPathResolver");
         this.background = Objects.requireNonNull(background, "background");
     }
 
@@ -132,23 +134,33 @@ public final class MainController {
         fitVideoToContainer();
         roundVideoCorners();
         exportOverlay = new ExportOverlay(renderOverlay, renderIcon, renderTitleLabel, renderPercentLabel,
-                renderProgressBar, renderFileLabel);
+                renderProgressBar, renderFileLabel, cancelExportButton);
         exportPanelController.setOnExportRequested(this::startExport);
+        queuePanelController.setOnAddRequested(() -> openVideos(chooseVideoFiles("Add Videos"), false));
+        queuePanelController.setOnFilesDropped(files -> openVideos(files, false));
+        model.selectedProperty().addListener((obs, oldItem, item) -> readWaveform(item));
 
         emptyState.visibleProperty().bind(model.videoProperty().isNull());
         videoView.visibleProperty().bind(model.videoProperty().isNotNull());
-        fileNameLabel.textProperty().bind(Bindings.createStringBinding(
-                () -> model.video().map(video -> video.file().getFileName().toString()).orElse(""),
-                model.videoProperty()));
+        fileNameLabel.textProperty().bind(Bindings.createStringBinding(this::describeSelection,
+                model.selectedProperty(), model.queue()));
         videoContainer.cursorProperty().bind(Bindings.when(model.videoProperty().isNull())
                 .then(Cursor.HAND).otherwise(Cursor.DEFAULT));
         openButton.disableProperty().bind(model.busyProperty());
         playerControls.disableProperty().bind(model.busyProperty());
+        queuePanel.disableProperty().bind(model.busyProperty());
         exportPanel.disableProperty().bind(model.busyProperty());
 
-        videoContainer.setOnDragOver(this::onDragOver);
-        videoContainer.setOnDragExited(event -> videoContainer.pseudoClassStateChanged(DROP_TARGET, false));
-        videoContainer.setOnDragDropped(this::onDragDropped);
+        VideoFiles.acceptDrops(videoContainer, () -> !model.isBusy(), files -> openVideos(files, true));
+    }
+
+    /** The selected file name, with its position when there are several. */
+    private String describeSelection() {
+        return model.selected().map(item -> {
+            String name = item.video().file().getFileName().toString();
+            int size = model.queue().size();
+            return size > 1 ? (model.queue().indexOf(item) + 1) + "/" + size + " · " + name : name;
+        }).orElse("");
     }
 
     /**
@@ -179,7 +191,7 @@ public final class MainController {
 
     @FXML
     private void onOpenVideo() {
-        chooseVideoFile().ifPresent(this::openVideo);
+        openVideos(chooseVideoFiles("Open Videos"), true);
     }
 
     @FXML
@@ -196,53 +208,14 @@ public final class MainController {
         }
     }
 
-    private void onDragOver(DragEvent event) {
-        if (!model.isBusy() && droppedVideo(event.getDragboard()).isPresent()) {
-            event.acceptTransferModes(TransferMode.COPY);
-            videoContainer.pseudoClassStateChanged(DROP_TARGET, true);
-        }
-        event.consume();
-    }
-
-    private void onDragDropped(DragEvent event) {
-        Optional<Path> video = model.isBusy() ? Optional.empty() : droppedVideo(event.getDragboard());
-        video.ifPresent(this::openVideo);
-        event.setDropCompleted(video.isPresent());
-        videoContainer.pseudoClassStateChanged(DROP_TARGET, false);
-        event.consume();
-    }
-
-    /** The first dropped file with a supported extension. */
-    private static Optional<Path> droppedVideo(Dragboard dragboard) {
-        if (!dragboard.hasFiles()) {
-            return Optional.empty();
-        }
-        return dragboard.getFiles().stream()
-                .filter(File::isFile)
-                .filter(file -> VIDEO_EXTENSIONS.contains(extensionOf(file.getName())))
-                .map(File::toPath)
-                .findFirst();
-    }
-
-    private static String extensionOf(String fileName) {
-        int dot = fileName.lastIndexOf('.');
-        return dot < 0 ? "" : fileName.substring(dot + 1).toLowerCase(Locale.ROOT);
-    }
-
-    private Optional<Path> chooseVideoFile() {
+    private List<Path> chooseVideoFiles(String title) {
         FileChooser chooser = new FileChooser();
-        chooser.setTitle("Select Video File");
-        List<String> patterns = new ArrayList<>();
-        for (String extension : VIDEO_EXTENSIONS) {
-            // File choosers are case-sensitive on Linux.
-            patterns.add("*." + extension);
-            patterns.add("*." + extension.toUpperCase(Locale.ROOT));
-        }
-        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Video Files", patterns));
+        chooser.setTitle(title);
+        chooser.getExtensionFilters().add(VideoFiles.chooserFilter());
         chooser.setInitialDirectory(initialDirectory());
 
-        File selected = chooser.showOpenDialog(window());
-        return Optional.ofNullable(selected).map(File::toPath);
+        List<File> selected = chooser.showOpenMultipleDialog(window());
+        return selected == null ? List.of() : selected.stream().map(File::toPath).toList();
     }
 
     private File initialDirectory() {
@@ -254,50 +227,79 @@ public final class MainController {
         return (Files.isDirectory(desktop) ? desktop : home).toFile();
     }
 
-    private void openVideo(Path file) {
-        Path parent = file.toAbsolutePath().getParent();
+    /** What could be read from a set of files, and what could not. */
+    private record Probed(List<VideoInfo> videos, List<String> failures) {
+    }
+
+    /** Analyzes {@code files} and puts the readable ones in the queue, replacing it or appending. */
+    private void openVideos(List<Path> files, boolean replace) {
+        if (files.isEmpty() || model.isBusy()) {
+            return;
+        }
+        Path parent = files.getFirst().toAbsolutePath().getParent();
         if (parent != null) {
             lastDirectory = parent.toFile();
         }
         model.setBusy(true);
-        Task<VideoInfo> probe = new Task<>() {
+        Task<Probed> probe = new Task<>() {
             @Override
-            protected VideoInfo call() throws Exception {
-                return prober.probe(file);
+            protected Probed call() {
+                List<VideoInfo> videos = new ArrayList<>();
+                List<String> failures = new ArrayList<>();
+                for (Path file : files) {
+                    try {
+                        videos.add(prober.probe(file));
+                    } catch (MediaException e) {
+                        LOG.log(System.Logger.Level.WARNING, "Could not open " + file, e);
+                        failures.add(describeFailure(file, e));
+                    }
+                }
+                return new Probed(videos, failures);
             }
         };
         probe.setOnSucceeded(event -> {
             model.setBusy(false);
-            VideoInfo video = probe.getValue();
-            LOG.log(System.Logger.Level.INFO, "Opened {0}", video);
-            readWaveform(video);
-            model.videoProperty().set(video);
-            player.load(video);
+            Probed result = probe.getValue();
+            result.videos().forEach(video -> LOG.log(System.Logger.Level.INFO, "Opened {0}", video));
+            if (replace) {
+                model.replaceQueue(result.videos());
+            } else {
+                model.addToQueue(result.videos());
+            }
+            if (!result.failures().isEmpty()) {
+                String message = files.size() == 1 ? "Could not open the video."
+                        : "Could not open " + result.failures().size() + " of " + files.size() + " files.";
+                Dialogs.showError(window(), message, String.join("\n\n", result.failures()));
+            }
         });
         probe.setOnFailed(event -> {
             model.setBusy(false);
-            showFailure("Could not open the video.", probe.getException());
+            showFailure("Could not open the videos.", probe.getException());
         });
         background.execute(probe);
     }
 
-    /** Measures the audio of {@code video} in the background; the timeline shows it when done. */
-    private void readWaveform(VideoInfo video) {
+    private static String describeFailure(Path file, MediaException error) {
+        String details = error.details().isBlank() ? "" : "\n" + error.details();
+        return file.getFileName() + ": " + error.getMessage() + details;
+    }
+
+    /** Measures the audio of {@code item} in the background, once; the timeline shows it when done. */
+    private void readWaveform(QueueItem item) {
         if (waveformTask != null) {
             waveformTask.cancel(true);
+            waveformTask = null;
         }
-        model.waveformProperty().set(Waveform.empty());
+        if (item == null || !item.waveformProperty().get().isEmpty()) {
+            return;
+        }
         Task<Waveform> task = new Task<>() {
             @Override
             protected Waveform call() throws Exception {
-                return waveformReader.read(video, WAVEFORM_SLICES);
+                return waveformReader.read(item.video(), WAVEFORM_SLICES);
             }
         };
-        task.setOnSucceeded(event -> {
-            if (model.video().filter(video::equals).isPresent()) {
-                model.waveformProperty().set(task.getValue());
-            }
-        });
+        task.setOnSucceeded(event -> item.waveformProperty().set(task.getValue()));
         // Not worth bothering the user: the timeline works without it.
         task.setOnFailed(event -> LOG.log(System.Logger.Level.WARNING, "Waveform unavailable", task.getException()));
         waveformTask = task;
@@ -307,41 +309,119 @@ public final class MainController {
     // ----- Exporting -----
 
     private void startExport(ExportSettings settings) {
-        Optional<VideoInfo> video = model.video();
-        Optional<TimeRange> range = model.trimRange();
-        if (video.isEmpty() || range.isEmpty()) {
+        List<QueueItem> items = List.copyOf(model.queue());
+        if (items.isEmpty()) {
             return;
         }
-        Path output = outputPathResolver.resolve(video.get(), range.get(), settings);
-        ExportRequest request = new ExportRequest(video.get(), range.get(), settings, output);
+        Optional<Path> folder = Optional.ofNullable(model.outputFolderProperty().get());
+        if (folder.isPresent() && !Files.isDirectory(folder.get())) {
+            Dialogs.showError(window(), "The output folder does not exist.", folder.get().toString());
+            return;
+        }
+        List<ExportJob> jobs = items.stream().map(item -> new ExportJob(item.video(), item.range())).toList();
+        items.forEach(item -> item.setStatus(QueueItem.Status.READY, ""));
 
-        Task<Void> export = new Task<>() {
+        List<Path> saved = new ArrayList<>();
+        List<String> failures = new ArrayList<>();
+        Task<Void> task = new Task<>() {
             @Override
             protected Void call() throws Exception {
-                exporter.export(request, fraction -> updateProgress(fraction, 1.0));
+                batchExporter.export(jobs, settings, folder, new BatchExporter.Listener() {
+                    @Override
+                    public void onStarted(int index, Path output) {
+                        onUiThread(() -> {
+                            items.get(index).progressProperty().set(0);
+                            items.get(index).setStatus(QueueItem.Status.RUNNING, "");
+                            exportOverlay.showJob(index, output);
+                        });
+                    }
+
+                    @Override
+                    public void onProgress(int index, double fraction) {
+                        onUiThread(() -> {
+                            items.get(index).progressProperty().set(fraction);
+                            exportOverlay.setProgress(fraction);
+                        });
+                    }
+
+                    @Override
+                    public void onSucceeded(int index, Path output) {
+                        onUiThread(() -> {
+                            LOG.log(System.Logger.Level.INFO, "Exported {0}", output);
+                            saved.add(output);
+                            items.get(index).setStatus(QueueItem.Status.DONE, "Saved as " + output);
+                        });
+                    }
+
+                    @Override
+                    public void onFailed(int index, ExportException error) {
+                        onUiThread(() -> {
+                            QueueItem item = items.get(index);
+                            LOG.log(System.Logger.Level.ERROR, "Export failed: " + item.video().file(), error);
+                            failures.add(describeFailure(item.video().file(), error));
+                            item.setStatus(QueueItem.Status.FAILED, error.getMessage());
+                        });
+                    }
+                });
                 return null;
             }
-        };
-        export.progressProperty().addListener((obs, oldValue, progress) -> {
-            if (progress.doubleValue() >= 0) {
-                exportOverlay.setProgress(progress.doubleValue());
+
+            /** Events still queued when the export is cancelled are dropped. */
+            private void onUiThread(Runnable update) {
+                Platform.runLater(() -> {
+                    if (!isCancelled()) {
+                        update.run();
+                    }
+                });
             }
-        });
-        export.setOnSucceeded(event -> {
-            LOG.log(System.Logger.Level.INFO, "Exported {0}", output);
-            exportPanelController.showLastExport(output);
-            exportOverlay.complete(() -> model.setBusy(false));
-        });
-        export.setOnFailed(event -> {
+        };
+        task.setOnSucceeded(event -> finishExport(items.size(), saved, failures));
+        task.setOnCancelled(event -> {
+            items.stream()
+                    .filter(item -> item.statusProperty().get() == QueueItem.Status.RUNNING)
+                    .forEach(item -> item.setStatus(QueueItem.Status.READY, ""));
             exportOverlay.hide();
             model.setBusy(false);
-            showFailure("The export failed.", export.getException());
+        });
+        task.setOnFailed(event -> {
+            exportOverlay.hide();
+            model.setBusy(false);
+            showFailure("The export failed.", task.getException());
         });
 
+        exportTask = task;
         player.pause();
         model.setBusy(true);
-        exportOverlay.show(output);
-        background.execute(export);
+        exportOverlay.show(items.size());
+        background.execute(task);
+    }
+
+    private void finishExport(int total, List<Path> saved, List<String> failures) {
+        if (!saved.isEmpty()) {
+            exportPanelController.showLastExport(saved);
+        }
+        Runnable reportFailures = () -> {
+            model.setBusy(false);
+            if (!failures.isEmpty()) {
+                String message = total == 1 ? "The export failed."
+                        : failures.size() + " of " + total + " exports failed.";
+                Dialogs.showError(window(), message, String.join("\n\n", failures));
+            }
+        };
+        if (saved.isEmpty()) {
+            exportOverlay.hide();
+            reportFailures.run();
+        } else {
+            // Deferred: a modal dialog cannot be opened from an animation's event handler.
+            exportOverlay.complete(() -> Platform.runLater(reportFailures));
+        }
+    }
+
+    @FXML
+    private void onCancelExport() {
+        if (exportTask != null) {
+            exportTask.cancel(true);
+        }
     }
 
     private void showFailure(String fallbackMessage, Throwable error) {
