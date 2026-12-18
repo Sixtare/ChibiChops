@@ -83,7 +83,8 @@
    </center>
    <right>
       <!-- Scrolls when the window is too short for the whole panel. -->
-      <ScrollPane fitToHeight="true" fitToWidth="true" hbarPolicy="NEVER" styleClass="sidebar-scroll">
+      <ScrollPane fitToHeight="true" fitToWidth="true" hbarPolicy="NEVER" onScroll="#onSidebarScroll"
+                  styleClass="sidebar-scroll">
          <content>
             <VBox prefWidth="320.0" spacing="18.0" styleClass="card, sidebar-card">
                <children>
