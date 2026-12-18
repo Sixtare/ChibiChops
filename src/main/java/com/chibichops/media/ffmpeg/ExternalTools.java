@@ -14,12 +14,15 @@ import java.util.Optional;
  * Locations of the FFmpeg command-line tools.
  * <p>
  * Each tool is looked up, in order, in the system property {@code chibichops.<tool>}, the environment
- * variable {@code CHIBICHOPS_<TOOL>} and the directories of {@code PATH}.
+ * variable {@code CHIBICHOPS_<TOOL>}, the folder of the tools shipped with the app (system property
+ * {@value #BUNDLED_PROPERTY}, set by the packages that include them) and the directories of {@code PATH}.
  *
  * @param ffmpeg  the {@code ffmpeg} executable
  * @param ffprobe the {@code ffprobe} executable
  */
 public record ExternalTools(Path ffmpeg, Path ffprobe) {
+
+    static final String BUNDLED_PROPERTY = "chibichops.bundledTools";
 
     public ExternalTools {
         Objects.requireNonNull(ffmpeg, "ffmpeg");
@@ -50,7 +53,8 @@ public record ExternalTools(Path ffmpeg, Path ffprobe) {
         if (override != null && !override.isBlank()) {
             return toPath(override.strip()).filter(ExternalTools::isExecutable);
         }
-        return searchPath(tool, System.getenv("PATH"));
+        return searchPath(tool, System.getProperty(BUNDLED_PROPERTY))
+                .or(() -> searchPath(tool, System.getenv("PATH")));
     }
 
     static Optional<Path> searchPath(String tool, String pathVariable) {

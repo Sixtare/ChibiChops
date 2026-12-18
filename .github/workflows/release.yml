@@ -11,7 +11,35 @@ permissions:
   contents: read
 
 jobs:
+  # The FFmpeg of the Windows package, cross-compiled from pinned sources; a cached build is reused if visible.
+  ffmpeg:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        id: cache
+        with:
+          path: ffmpeg-windows
+          key: ffmpeg-windows-${{ hashFiles('packaging/ffmpeg/**') }}
+      - name: Build FFmpeg
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mingw-w64 nasm cmake meson ninja-build pkg-config git gcc libc6-dev
+          SOURCES_DIR="$RUNNER_TEMP/sources" packaging/ffmpeg/build-windows.sh ffmpeg-windows
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ffmpeg-windows
+          path: ffmpeg-windows/bin
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package-ffmpeg-sources
+          path: ffmpeg-windows/*-sources.tar
+          if-no-files-found: error
+
   build:
+    needs: ffmpeg
     strategy:
       fail-fast: false
       matrix:
@@ -28,9 +56,28 @@ jobs:
       - name: Install FFmpeg
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y ffmpeg
-      - name: Install FFmpeg
+      - name: Download the bundled FFmpeg
         if: runner.os == 'Windows'
-        run: choco install ffmpeg -y --no-progress
+        uses: actions/download-artifact@v8
+        with:
+          name: ffmpeg-windows
+          path: ffmpeg-bin
+      # On Windows the tests run with the very programs that go into the package.
+      - name: Use the bundled FFmpeg
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          dir=$(cygpath -m "$PWD/ffmpeg-bin")
+          {
+            echo "FFMPEG_DIR=$dir"
+            echo "CHIBICHOPS_FFMPEG=$dir/ffmpeg.exe"
+            echo "CHIBICHOPS_FFPROBE=$dir/ffprobe.exe"
+          } >> "$GITHUB_ENV"
+          "$dir/ffmpeg.exe" -hide_banner -version
+          encoders=$("$dir/ffmpeg.exe" -hide_banner -encoders)
+          for name in libx265 libx264 libvpx-vp9 libopus libmp3lame aac wmav2 hevc_nvenc hevc_amf hevc_qsv; do
+            grep -qE "^ [A-Z.]{6} $name " <<< "$encoders" || { echo "Missing encoder: $name"; exit 1; }
+          done
       - name: Test
         shell: bash
         run: ./mvnw -B test
@@ -55,6 +102,7 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           path: dist
+          pattern: package-*
           merge-multiple: true
       - name: Create the draft release
         env:
