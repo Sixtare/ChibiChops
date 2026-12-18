@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The scissors of the header. Same drawing as ui/AppIcon, which renders the window icon at startup. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <rect x="4" y="4" width="504" height="504" rx="108.6" fill="#161616" stroke="#262626" stroke-width="8"/>
+  <path transform="translate(97.28 97.28) scale(13.2267)" fill="none" stroke="#ff2056" stroke-width="2.2"
+        stroke-linecap="round" stroke-linejoin="round"
+        d="M9 6A3 3 0 1 1 3 6A3 3 0 1 1 9 6Z M9 18A3 3 0 1 1 3 18A3 3 0 1 1 9 18Z M8.3 8.3L12 12 M20 4L8.3 15.7 M14.6 14.6L20 20"/>
+</svg>
