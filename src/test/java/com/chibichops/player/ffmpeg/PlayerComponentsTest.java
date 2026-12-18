@@ -6,14 +6,60 @@ import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
 import java.util.OptionalLong;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PlayerComponentsTest {
+
+    @Test
+    void previewIsNoLargerThanTheAreaItIsShownIn() {
+        VideoStreamInfo fullHd = TestVideos.stream(1920, 1080, 60);
+        // The long side goes up to the next step of 64, the other one follows.
+        assertEquals(new PreviewGeometry(640, 360, 60), PreviewGeometry.forDisplay(fullHd, 600, 400));
+        assertEquals(new PreviewGeometry(960, 540, 60), PreviewGeometry.forDisplay(fullHd, 960, 540));
+        assertEquals(PreviewGeometry.forDisplay(fullHd, 930, 600), PreviewGeometry.forDisplay(fullHd, 950, 600),
+                "a small resize changes nothing");
+    }
+
+    @Test
+    void previewSizeHasLimitsOnBothSides() {
+        VideoStreamInfo fullHd = TestVideos.stream(1920, 1080, 60);
+        assertEquals(new PreviewGeometry(320, 180, 60), PreviewGeometry.forDisplay(fullHd, 50, 50));
+        assertEquals(new PreviewGeometry(1920, 1080, 60), PreviewGeometry.forDisplay(fullHd, 3840, 2160));
+        assertEquals(new PreviewGeometry(1920, 1080, 60), PreviewGeometry.forDisplay(fullHd, 0, 0), "not laid out");
+        // Never larger than the source.
+        assertEquals(new PreviewGeometry(160, 90, 30),
+                PreviewGeometry.forDisplay(TestVideos.stream(160, 90, 30), 800, 600));
+    }
+
+    @Test
+    void graphicsCardCommandTurnsAndTagsTheFrames() {
+        DecoderCommands commands = new DecoderCommands(Path.of("ffmpeg"));
+        PreviewGeometry geometry = new PreviewGeometry(360, 640, 30);
+        VideoStreamInfo phone = new VideoStreamInfo("h264", 1920, 1080, 30, 90, 1.0, OptionalLong.empty());
+        VideoStreamInfo tagged = new VideoStreamInfo("h264", 1920, 1080, 30, 0, 1.0, OptionalLong.empty(),
+                Optional.of("bt709"));
+
+        List<String> turned = commands.vaapiVideo(Path.of("a.mp4"), 0, geometry, phone);
+        assertTrue(turned.indexOf("-noautorotate") < turned.indexOf("-i"));
+        // The card scales the picture as stored, lying on its side, and it is turned afterwards.
+        assertEquals("fps=30.000000,setparams=colorspace=smpte170m,"
+                        + "scale_vaapi=w=640:h=360:format=bgra:out_range=full,hwdownload,format=bgra,transpose=cclock",
+                turned.get(turned.indexOf("-vf") + 1));
+
+        List<String> declared = commands.vaapiVideo(Path.of("a.mp4"), 0, geometry, tagged);
+        assertFalse(declared.contains("-noautorotate"));
+        assertFalse(declared.get(declared.indexOf("-vf") + 1).contains("setparams"), "the file's matrix is used");
+
+        assertFalse(DecoderCommands.supportsVaapi(
+                new VideoStreamInfo("h264", 1920, 1080, 30, 45, 1.0, OptionalLong.empty())));
+    }
 
     @Test
     void previewKeepsSmallVideosAsTheyAre() {
