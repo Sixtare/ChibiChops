@@ -68,7 +68,8 @@ final class FfprobeFlatParser {
                 frameRate(video),
                 rotation(video),
                 parseRatio(video.get("sample_aspect_ratio")).orElse(1.0),
-                parseLong(video.get("bit_rate")));
+                parseLong(video.get("bit_rate")),
+                Optional.ofNullable(video.get("color_space")).filter(space -> !"unknown".equals(space)));
 
         return new VideoInfo(file, durationMs, videoStream, audio, parseLong(format.get("bit_rate")));
     }
