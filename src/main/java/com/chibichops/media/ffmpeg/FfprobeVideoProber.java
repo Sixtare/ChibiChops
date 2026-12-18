@@ -26,7 +26,8 @@ public final class FfprobeVideoProber implements VideoProber {
             "stream=index,codec_type,codec_name,width,height,avg_frame_rate,r_frame_rate,"
                     + "sample_aspect_ratio,bit_rate,duration,color_space",
             "stream_disposition=attached_pic",
-            "stream_side_data=rotation",
+            // The whole list: FFmpeg 4 has no narrower name for it that FFmpeg also accepts today.
+            "stream_side_data_list",
             "format=duration,bit_rate");
 
     private final Path ffprobe;
