@@ -201,6 +201,13 @@ public final class MainController {
         }
     }
 
+    /** Scrolling over the sidebar is for its lists only: it must not reach the volume. */
+    @FXML
+    private void onSidebarScroll(ScrollEvent event) {
+        event.consume();
+    }
+
+    /** Scrolling anywhere else in the window changes the volume. */
     @FXML
     private void onScroll(ScrollEvent event) {
         if (model.video().isPresent() && !model.isBusy()) {
