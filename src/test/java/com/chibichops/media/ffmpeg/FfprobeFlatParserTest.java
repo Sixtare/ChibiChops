@@ -136,4 +136,21 @@ class FfprobeFlatParserTest {
         assertEquals(Optional.empty(), FfprobeFlatParser.parseRatio("N/A"));
         assertEquals(Optional.empty(), FfprobeFlatParser.parseRatio(null));
     }
+    @Test
+    void onlyADeclaredColorSpaceIsKept() throws Exception {
+        String stream = """
+                streams.stream.0.codec_type="video"
+                streams.stream.0.width=1920
+                streams.stream.0.height=1080
+                format.duration="1.000000"
+                """;
+
+        assertEquals("bt709", colorSpaceOf(stream + "streams.stream.0.color_space=\"bt709\"").orElseThrow());
+        assertTrue(colorSpaceOf(stream + "streams.stream.0.color_space=\"unknown\"").isEmpty());
+        assertTrue(colorSpaceOf(stream).isEmpty());
+    }
+
+    private static Optional<String> colorSpaceOf(String output) throws Exception {
+        return FfprobeFlatParser.parse(Path.of("a.mp4"), output).video().colorSpace();
+    }
 }

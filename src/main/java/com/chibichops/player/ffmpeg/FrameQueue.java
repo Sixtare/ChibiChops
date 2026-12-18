@@ -2,12 +2,14 @@ package com.chibichops.player.ffmpeg;
 
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Fixed pool of frame buffers circulating between the decoder thread and the JavaFX thread.
  * <p>
- * All buffers are allocated once per video, so playback creates no garbage per frame (no GC pauses). The
- * decoder takes a free buffer, fills it and publishes it; the renderer takes published buffers in order
+ * Buffers are allocated once and reused, so playback creates no garbage per frame (no GC pauses). The
+ * allocation happens as the decoder first needs each one: a pool can be tens of megabytes, too much to
+ * allocate at once on the JavaFX thread without missing a frame. The decoder takes a free buffer, fills it and publishes it; the renderer takes published buffers in order
  * and recycles them. When every buffer is waiting to be shown, the decoder blocks, which in turn blocks
  * FFmpeg on its pipe: decoding never runs further ahead than the pool.
  */
@@ -16,6 +18,7 @@ final class FrameQueue {
     private final BlockingQueue<VideoFrame> free;
     private final BlockingQueue<VideoFrame> ready;
     private final int frameBytes;
+    private final AtomicInteger unallocated;
 
     FrameQueue(int capacity, int frameBytes) {
         if (capacity < 1) {
@@ -24,9 +27,7 @@ final class FrameQueue {
         this.frameBytes = frameBytes;
         this.free = new ArrayBlockingQueue<>(capacity);
         this.ready = new ArrayBlockingQueue<>(capacity);
-        for (int i = 0; i < capacity; i++) {
-            free.add(new VideoFrame(frameBytes));
-        }
+        this.unallocated = new AtomicInteger(capacity);
     }
 
     /** How many buffers fit in {@code memoryBudgetBytes}, between {@code min} and {@code max}. */
@@ -41,6 +42,13 @@ final class FrameQueue {
 
     /** Decoder side: waits for a buffer to fill. */
     VideoFrame takeFree() throws InterruptedException {
+        VideoFrame frame = free.poll();
+        if (frame != null) {
+            return frame;
+        }
+        if (unallocated.getAndUpdate(left -> Math.max(0, left - 1)) > 0) {
+            return new VideoFrame(frameBytes);
+        }
         return free.take();
     }
 

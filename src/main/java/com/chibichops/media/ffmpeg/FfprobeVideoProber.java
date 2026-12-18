@@ -24,7 +24,7 @@ public final class FfprobeVideoProber implements VideoProber {
     private static final long TIMEOUT_SECONDS = 30;
     private static final String ENTRIES = String.join(":",
             "stream=index,codec_type,codec_name,width,height,avg_frame_rate,r_frame_rate,"
-                    + "sample_aspect_ratio,bit_rate,duration",
+                    + "sample_aspect_ratio,bit_rate,duration,color_space",
             "stream_disposition=attached_pic",
             "stream_side_data=rotation",
             "format=duration,bit_rate");

@@ -29,6 +29,7 @@ final class VideoDecoder implements AutoCloseable {
 
     private volatile boolean closed;
     private volatile boolean endOfStream;
+    private volatile boolean failed;
     private volatile String failure;
     private Process process;
     private Thread thread;
@@ -54,6 +55,11 @@ final class VideoDecoder implements AutoCloseable {
     /** No more frames will be published (end of file, failure or close). */
     boolean isEndOfStream() {
         return endOfStream;
+    }
+
+    /** FFmpeg ended with an error, possibly after producing some frames. Meaningful at the end of stream. */
+    boolean hasFailed() {
+        return failed;
     }
 
     /** Error description if decoding failed before producing any frame; {@code null} otherwise. */
@@ -84,28 +90,31 @@ final class VideoDecoder implements AutoCloseable {
             if (frame != null) {
                 queue.recycle(frame);
             }
-            if (!closed && frameIndex == 0) {
-                // No frame at all: a crash, or simply a position at the very end of the file.
-                failure = describeFailureIfAny();
+            if (!closed) {
+                checkExit(frameIndex);
             }
             endOfStream = true;
         }
     }
 
-    /** Error description if the process failed, {@code null} if it ended normally. */
-    private String describeFailureIfAny() {
+    private void checkExit(long frameCount) {
         try {
             int exitCode = process.waitFor();
-            if (exitCode == 0) {
-                return null;
+            failed = exitCode != 0;
+            // With some frames delivered, what there is gets shown. With none, a crash has to be reported,
+            // unless it was simply a position at the very end of the file.
+            if (failed && frameCount == 0) {
+                errors.await(1000);
+                String log = errors.text();
+                failure = "FFmpeg could not decode the video (exit code " + exitCode + ")."
+                        + (log.isEmpty() ? "" : System.lineSeparator() + log);
             }
-            errors.await(1000);
-            String log = errors.text();
-            return "FFmpeg could not decode the video (exit code " + exitCode + ")."
-                    + (log.isEmpty() ? "" : System.lineSeparator() + log);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            return closed ? null : "Video decoding was interrupted.";
+            if (!closed) {
+                failed = true;
+                failure = "Video decoding was interrupted.";
+            }
         }
     }
 

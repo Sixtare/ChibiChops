@@ -25,16 +25,16 @@ final class VideoSurface {
         this.view = Objects.requireNonNull(view, "view");
     }
 
-    /** Prepares for frames of {@code width} x {@code height}; the surface is empty until the first one. */
-    void configure(int width, int height) {
-        buffer = ByteBuffer.allocateDirect(width * height * PreviewGeometry.BYTES_PER_PIXEL);
-        pixelBuffer = new PixelBuffer<>(width, height, buffer, PixelFormat.getByteBgraPreInstance());
-        view.setImage(new WritableImage(pixelBuffer));
-    }
-
-    /** Displays {@code pixels}, which must hold a full frame of the configured size. Call on the FX thread. */
-    void render(byte[] pixels) {
-        if (pixelBuffer == null) {
+    /**
+     * Displays {@code pixels}, a full frame of {@code width} x {@code height}. A change of size takes effect
+     * together with its first frame, so the picture never blanks. Call on the FX thread.
+     */
+    void render(int width, int height, byte[] pixels) {
+        if (pixelBuffer == null || pixelBuffer.getWidth() != width || pixelBuffer.getHeight() != height) {
+            buffer = ByteBuffer.allocateDirect(width * height * PreviewGeometry.BYTES_PER_PIXEL);
+            buffer.put(0, pixels, 0, buffer.capacity());
+            pixelBuffer = new PixelBuffer<>(width, height, buffer, PixelFormat.getByteBgraPreInstance());
+            view.setImage(new WritableImage(pixelBuffer));
             return;
         }
         pixelBuffer.updateBuffer(updated -> {
