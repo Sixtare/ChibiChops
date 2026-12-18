@@ -32,6 +32,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 /**
  * Probes and exports real files with the installed FFmpeg, through every container.
@@ -96,6 +97,9 @@ class FfmpegIntegrationTest {
     @MethodSource("exports")
     void exportsTheRangeIntoEveryContainer(VideoEncoder encoder, QualitySetting quality, Container container,
                                            String expectedVideoCodec, String expectedAudioCodec) throws Exception {
+        // FFmpeg 4 cannot write H.265 into FLV, and cannot read it back from the WMV it writes.
+        assumeFalse(encoder == VideoEncoder.LIBX265 && (container == Container.FLV || container == Container.WMV)
+                && FfmpegTestSupport.majorVersion(tools) < 6, "needs a newer FFmpeg");
         ExportSettings settings = new ExportSettings(encoder, EncoderPreset.ULTRAFAST, quality, container);
         Path output = new OutputPathResolver().resolve(source, RANGE, settings, Optional.empty());
         List<Double> progress = new ArrayList<>();
