@@ -33,4 +33,29 @@ class ExternalToolsTest {
         assertEquals(Optional.empty(), ExternalTools.searchPath("ffmpeg", null));
         assertEquals(Optional.empty(), ExternalTools.searchPath("definitely-not-a-tool-xyz", "/nonexistent"));
     }
+
+    @Test
+    @DisabledOnOs(OS.WINDOWS)
+    void findsTheBundledToolsUnlessAnotherIsNamed(@TempDir Path dir) throws IOException {
+        // A made-up name, so that nothing installed or configured on the machine can be found instead.
+        Path tool = Files.createFile(dir.resolve("chibi-test-tool"));
+        assertEquals(true, tool.toFile().setExecutable(true));
+        Path other = Files.createFile(dir.resolve("other"));
+        assertEquals(true, other.toFile().setExecutable(true));
+        String previous = System.getProperty(ExternalTools.BUNDLED_PROPERTY);
+        try {
+            System.setProperty(ExternalTools.BUNDLED_PROPERTY, dir.toString());
+            assertEquals(Optional.of(tool), ExternalTools.find("chibi-test-tool"));
+
+            System.setProperty("chibichops.chibi-test-tool", other.toString());
+            assertEquals(Optional.of(other), ExternalTools.find("chibi-test-tool"));
+        } finally {
+            System.clearProperty("chibichops.chibi-test-tool");
+            if (previous == null) {
+                System.clearProperty(ExternalTools.BUNDLED_PROPERTY);
+            } else {
+                System.setProperty(ExternalTools.BUNDLED_PROPERTY, previous);
+            }
+        }
+    }
 }

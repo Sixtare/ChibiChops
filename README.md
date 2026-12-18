@@ -38,10 +38,10 @@ In a batch, a target bitrate higher than that of a source is lowered to the sour
 ## Install
 
 Download the package for your system from the [latest release](https://github.com/Sixtare/ChibiChops/releases/latest).
-It brings its own Java runtime, so the only thing to install besides it is
-[FFmpeg](https://ffmpeg.org/download.html): `ffmpeg` and `ffprobe` must be in your `PATH`
-(or set the `CHIBICHOPS_FFMPEG` / `CHIBICHOPS_FFPROBE` environment variables to their full paths).
-FFmpeg 4.4 or newer works; re-encoding to H.265 in FLV (and reliably in WMV) needs FFmpeg 6.1 or newer.
+It brings its own Java runtime. The Windows package also includes [FFmpeg](https://ffmpeg.org); on Linux,
+install it with your package manager: `ffmpeg` and `ffprobe` must be in your `PATH`.
+To use another FFmpeg, set the `CHIBICHOPS_FFMPEG` / `CHIBICHOPS_FFPROBE` environment variables to the full
+paths. FFmpeg 4.4 or newer works; re-encoding to H.265 in FLV (and reliably in WMV) needs 6.1 or newer.
 
 **Linux** (x64): install FFmpeg with your package manager, then
 
@@ -52,11 +52,13 @@ tar -xzf ChibiChops-*-linux-x64.tar.gz
 
 The app also runs without installing, with `ChibiChops/bin/ChibiChops`.
 
-**Windows** (x64): install FFmpeg (for example `winget install ffmpeg`), extract the zip and run
-`ChibiChops\ChibiChops.exe`. The program is not signed, so SmartScreen may ask for confirmation the first
-time ("More info", then "Run anyway").
+**Windows** (x64): extract the zip and run `ChibiChops\ChibiChops.exe`. The program is not signed, so
+SmartScreen may ask for confirmation the first time ("More info", then "Run anyway").
 
 On Linux the preview is decoded by the graphics card when it supports VA-API, which needs the card's VA-API
 driver (part of Mesa for AMD and Intel). Without it, or for files the card cannot decode, the processor is
 used. Should the preview look wrong on the card, start the app with `-Dchibichops.hwdecode=false`, for
 example through `JAVA_TOOL_OPTIONS`.
+
+ChibiChops is free software under the [GNU General Public License 3.0](LICENSE). The FFmpeg in the Windows
+package is GPL too, and each release that ships it also offers its source code.
